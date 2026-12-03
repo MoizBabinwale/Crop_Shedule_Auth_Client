@@ -8,6 +8,31 @@ import CommonAlert from "../components/CommonAlert";
 import { useAuth } from "../context/AuthContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 
+const toDateInputValue = (date) => {
+  if (!date) return "";
+
+  if (typeof date === "string") {
+    const match = date.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+  }
+
+  const d = new Date(date);
+
+  if (isNaN(d.getTime())) return "";
+
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const toQuotationDate = (value) => {
+  if (!value) return null;
+  const date = new Date(`${value}T12:00:00.000Z`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
 function QuotationMaster() {
   const navigate = useNavigate();
 
@@ -20,6 +45,7 @@ function QuotationMaster() {
   const { auth, loading: authLoading } = useAuth();
 
   const role = auth.user?.role;
+  const userId = auth.user?._id;
 
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +60,9 @@ function QuotationMaster() {
   const [editData, setEditData] = useState({
     cropName: "",
     acres: "",
-    farmerInfo: { name: "", place: "" },
+    quotationDate: "",
+    createdAt: "",
+    farmerInfo: { name: "", place: "", number: "",_id: "",tahsil:"",district:"",state:"" },
   });
 
   const ITEMS_PER_PAGE = 50;
@@ -42,12 +70,11 @@ function QuotationMaster() {
 
   /* ---------------- FETCH QUOTATIONS ---------------- */
   const fetchQuotations = useCallback(async () => {
+    if (authLoading || !userId) return;
+
     try {
       setLoading(true);
-
-      if (!auth?.user) return; // safety
-
-      const res = auth.user.role === "admin" || auth.user.role === "subadmin" ? await getAllQuotations() : await getUserQuotations();
+      const res = role === "admin" || role === "subadmin" ? await getAllQuotations() : await getUserQuotations();
 
       setQuotations(res || []);
     } catch (err) {
@@ -56,13 +83,11 @@ function QuotationMaster() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authLoading, role, userId]);
 
   useEffect(() => {
-    if (!authLoading) {
-      fetchQuotations();
-    }
-  }, [authLoading, fetchQuotations]);
+    fetchQuotations();
+  }, [fetchQuotations]);
 
   /* ---------------- DELETE ---------------- */
   const handleDelete = async () => {
@@ -98,20 +123,61 @@ function QuotationMaster() {
   const handleView = (id) => navigate(`/schedule/quotation/${id}`);
 
   /* ---------------- EDIT ---------------- */
-  const handleEdit = async (id) => {
-    try {
-      const res = await getQuotationById(id);
-      setEditId(id);
-      setEditData(res);
-      setEditModalOpen(true);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+ const handleEdit = async (id) => {
+  try {
+    const res = await getQuotationById(id);
+
+    console.log("FULL QUOTATION:", res);
+    console.log("quotationDate FROM API:", res?.quotationDate);
+    console.log("createdAt FROM API:", res?.createdAt);
+
+    setEditId(id);
+
+    const resolvedFarmerId =
+      res?.farmerInfo?._id?._id ||
+      res?.farmerInfo?._id ||
+      "";
+
+    setEditData({
+      ...res,
+
+      // ONLY use quotationDate here
+      quotationDate: toDateInputValue(res?.quotationDate || res?.createdAt),
+
+      createdAt: res?.createdAt || "",
+
+      farmerInfo: {
+        name: res?.farmerInfo?.name || "",
+        place: res?.farmerInfo?.place || "",
+        number: res?.farmerInfo?.number || "",
+        _id: resolvedFarmerId,
+        tahsil: res?.farmerInfo?.tahsil || "",
+        district: res?.farmerInfo?.district || "",
+        state: res?.farmerInfo?.state || "",
+      },
+    });
+
+    setEditModalOpen(true);
+  } catch (err) {
+    console.error(err);
+  }
+};
 
   const saveEdit = async () => {
     try {
-      await updateQuotation(editId, editData);
+      const mobileDigits = String(editData.farmerInfo?.number || "").replace(/\D/g, "");
+      if (!editData.quotationDate) {
+        setAlert({ message: "Quotation date is required", type: "error" });
+        return;
+      }
+      if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
+        setAlert({ message: "A valid 10-digit mobile number is required ❌", type: "error" });
+        return;
+      }
+      await updateQuotation(editId, {
+        ...editData,
+        quotationDate: toQuotationDate(editData.quotationDate),
+      });
       setEditModalOpen(false);
       fetchQuotations();
       setAlert({ message: "Quotation updated successfully ✅", type: "success" });
@@ -184,7 +250,7 @@ function QuotationMaster() {
                   <th className="p-3 text-left">Farmer Name</th>
                   <th className="p-3 text-left">Place</th>
                   <th className="p-3 text-left">Acres</th>
-                  <th className="p-3 text-left">Date</th>
+                  <th className="p-3 text-left">Quotation Date</th>
                   <th className="p-3 text-left">Actions</th>
                 </tr>
               </thead>
@@ -199,7 +265,7 @@ function QuotationMaster() {
                       <td className="p-3 font-medium">{q.farmerInfo.name}</td>
                       <td className="p-3 font-medium">{q.farmerInfo.place}</td>
                       <td className="p-3">{q.acres}</td>
-                      <td className="p-3">{new Date(q.createdAt).toLocaleDateString()}</td>
+                      <td className="p-3">{new Date(q.quotationDate || q.createdAt).toLocaleDateString()}</td>
 
                       <td className="p-3 flex gap-4 items-center">
                         {/* VIEW */}
@@ -279,6 +345,20 @@ function QuotationMaster() {
 
             <input type="number" value={editData.acres} onChange={(e) => setEditData({ ...editData, acres: e.target.value })} className="w-full border p-2 rounded mb-3" placeholder="Acres" />
 
+            <label className="block text-sm font-medium text-gray-700 mb-1">Quotation Date</label>
+          <input
+  type="date"
+  value={editData.quotationDate || ""}
+  onChange={(e) =>
+    setEditData({
+      ...editData,
+      quotationDate: e.target.value,
+    })
+  }
+  className="w-full border p-2 rounded mb-3"
+  required
+/>
+
             <input
               type="text"
               value={editData.farmerInfo.name}
@@ -293,6 +373,16 @@ function QuotationMaster() {
               onChange={(e) => setEditData({ ...editData, farmerInfo: { ...editData.farmerInfo, place: e.target.value } })}
               className="w-full border p-2 rounded mb-3"
               placeholder="Place"
+            />
+
+            <input
+              type="tel"
+              value={editData.farmerInfo.number || ""}
+              onChange={(e) => setEditData({ ...editData, farmerInfo: { ...editData.farmerInfo, number: e.target.value } })}
+              className="w-full border p-2 rounded mb-3"
+              placeholder="Mobile Number"
+              maxLength={12}
+              required
             />
 
             <div className="flex justify-end gap-3 mt-4">

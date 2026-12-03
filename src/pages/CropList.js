@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { addCropData, copyCrop, createQuotation, deleteCropById, editCropData, getCropById, getCropData, getSchedulesByCropId } from "../api/api";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
@@ -41,13 +41,7 @@ function CropList() {
 
   const modalRef = useRef(null);
 
-  // Fetch crops
-  useEffect(() => {
-    setLoading(true);
-    fetchCrops();
-  }, []);
-
-  const fetchCrops = async () => {
+  const fetchCrops = useCallback(async () => {
     const res = await getCropData();
     if (res.data) {
       setCropList(res.data);
@@ -66,7 +60,13 @@ function CropList() {
       setLoading(false);
       setCropList([]);
     }
-  };
+  }, []);
+
+  // Fetch crops
+  useEffect(() => {
+    setLoading(true);
+    fetchCrops();
+  }, [fetchCrops]);
 
   // Handle create/update
   const handleSubmit = async (e) => {
@@ -192,6 +192,11 @@ function CropList() {
   const handleGenerateQuotation = async (cropId, farmerData) => {
     setLoading(true);
     try {
+      const mobileDigits = String(farmerData?.number || "").replace(/\D/g, "");
+      if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
+        toast.error("A valid 10-digit mobile number is required");
+        return;
+      }
       const crop = await getCropById(cropId);
       const schedule = await getSchedulesByCropId(cropId);
 
@@ -697,6 +702,7 @@ function CropList() {
                   className="w-full border rounded px-3 py-2 text-sm"
                   maxLength={10} // Optional: Limits to 10 digits
                   pattern="[0-9]*" // Optional: Encourages numeric keypad on mobile
+                  required
                 />
 
                 {/* Specific Field: Email */}
@@ -724,6 +730,11 @@ function CropList() {
 
                   <button
                     onClick={() => {
+                      const mobileDigits = String(farmerInfo.number || "").replace(/\D/g, "");
+                      if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
+                        toast.error("A valid 10-digit mobile number is required");
+                        return;
+                      }
                       handleGenerateQuotation(selectedCropId, farmerInfo);
                       setShowModal(false);
                     }}

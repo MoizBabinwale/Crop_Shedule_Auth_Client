@@ -212,6 +212,27 @@ export const getQuotationCalendarFeed = async (month, year) => {
   }
 };
 
+export const getQuotationReminders = async () => {
+  try {
+    const token = sessionStorage.getItem("token");
+
+    if (!token) {
+      throw new Error("No auth token found");
+    }
+
+    const res = await axios.get(`${BASE_URL}/quotation/reminders`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    return res.data;
+  } catch (error) {
+    console.error("Error fetching quotation reminders:", error);
+    throw new Error(error.response?.data?.error || error.response?.data?.message || "Failed to load quotation reminders.");
+  }
+};
+
 export const getQuotationById = async (id) => {
   try {
       const token = sessionStorage.getItem("token"); // ✅ moved here

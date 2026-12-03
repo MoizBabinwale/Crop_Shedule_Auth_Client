@@ -441,7 +441,7 @@ const QuatationGen = () => {
         <div className="flex justify-between items-start print:mt-5">
           <h3 className="text-green-700 font-semibold text-base mb-3  print:text-sm">{t.farmerDetails}</h3>
           <p className="font-bold text-right">
-            {t.date}: {new Date().toLocaleDateString("en-GB")}
+            {t.date}: {new Date(quotation.quotationDate || quotation.createdAt || new Date()).toLocaleDateString("en-GB")}
           </p>
         </div>
         {/* Header */}
@@ -496,16 +496,17 @@ const QuatationGen = () => {
             </div>
 
             {quotation.createdBy && (
-              <div className="flex justify-end">
-                <div className="mt-1 rounded border border-green-200 bg-green-50 px-3 py-2 print:border-0 print:bg-none print:my-1 flex justify-normal gap-4 w-fit ">
-                  <div className="text-base font-semibold text-green-700">{t.createdBy}</div>
-                  <div className="text-base font-medium text-gray-800">
+              <div className="flex justify-center">
+                <div className=" text-sm mt-1 px-3 py-2 print:border-0 print:bg-none print:my-1 flex justify-normal gap-4 w-fit ">
+                  <div className=" font-semibold text-sm text-green-700">{t.createdBy}</div>
+                  <div className=" text-sm text-gray-800">
                     {t.name} : {quotation.createdBy.name || "-"}
+                    {quotation.createdBy.role ? ` (${quotation.createdBy.role})` : ""}
                   </div>
-                  <div className="text-base text-gray-600">
+                  <div className=" text-sm">
                     {t.farmer.email} : {quotation.createdBy.email || "-"}
                   </div>
-                  <div className="text-base text-gray-600">
+                  <div className=" text-sm ">
                     {t.farmer.number} : {quotation.createdBy.number || "-"}
                   </div>
                 </div>

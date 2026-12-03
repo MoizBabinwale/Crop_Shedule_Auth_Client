@@ -8,6 +8,7 @@ import ProductList from "../pages/ProductList.js";
 import QuatationGen from "../pages/QuatationGen.js";
 import QuotationMaster from "../pages/QuotationMaster.jsx";
 import QuotationCalendar from "../pages/QuotationCalendar.jsx";
+import QuotationReminders from "../pages/QuotationReminders.jsx";
 import QuotationBill from "../pages/QuotationBill.js";
 import ScheduleBill from "../pages/ScheduleBill.js";
 import ScheduleBillView from "../components/ScheduleBilView.js";
@@ -122,6 +123,14 @@ const AllRoutes = () => {
         element={
           <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canAccessQuotationCalendar}>
             <QuotationCalendar />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/quotation/reminders"
+        element={
+          <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canAccessQuotationCalendar}>
+            <QuotationReminders />
           </ProtectedRoute>
         }
       />

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FaCalendarAlt, FaChevronLeft, FaChevronRight, FaPhone, FaSearch, FaWhatsapp } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
 import CommonAlert from "../components/CommonAlert";
@@ -66,62 +66,56 @@ export default function QuotationCalendar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [alert, setAlert] = useState({ message: "", type: "success" });
   const [currentDate, setCurrentDate] = useState(new Date());
+  const quotationListRef = useRef(null);
 
   const canView = auth?.user?.role === "admin" || auth?.user?.canAccessQuotationCalendar;
 
-  
-useEffect(() => {
-  const loadCalendar = async () => {
-    try {
-      setLoading(true);
+  useEffect(() => {
+    const loadCalendar = async () => {
+      try {
+        setLoading(true);
 
-      const month = currentDate.getMonth() + 1;
-      const year = currentDate.getFullYear();
+        const month = currentDate.getMonth() + 1;
+        const year = currentDate.getFullYear();
 
-      const data = await getQuotationCalendarFeed(month, year);
+        const data = await getQuotationCalendarFeed(month, year);
 
-      setQuotations(data);
-      // sync visible month to the loaded month so the calendar grid updates
-      setVisibleMonth(new Date(year, month - 1, 1));
-    } catch (err) {
-      setAlert({
-        message: "Unable to load quotation calendar",
-        type: "error",
-      });
-    } finally {
-      setLoading(false);
+        setQuotations(data);
+        // sync visible month to the loaded month so the calendar grid updates
+        setVisibleMonth(new Date(year, month - 1, 1));
+      } catch (err) {
+        setAlert({
+          message: "Unable to load quotation calendar",
+          type: "error",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!authLoading && canView) {
+      loadCalendar();
     }
+  }, [authLoading, canView, currentDate]);
+
+  const previousMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
   };
 
-  if (!authLoading && canView) {
-    loadCalendar();
-  }
-}, [authLoading, canView, currentDate]);
+  const nextMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+  };
 
-const previousMonth = () => {
-  setCurrentDate(
-    new Date(
-      currentDate.getFullYear(),
-      currentDate.getMonth() - 1,
-      1
-    )
-  );
-};
+  // Keep visibleMonth in sync with currentDate navigation
+  useEffect(() => {
+    setVisibleMonth(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
+  }, [currentDate]);
 
-const nextMonth = () => {
-  setCurrentDate(
-    new Date(
-      currentDate.getFullYear(),
-      currentDate.getMonth() + 1,
-      1
-    )
-  );
-};
-
-// Keep visibleMonth in sync with currentDate navigation
-useEffect(() => {
-  setVisibleMonth(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
-}, [currentDate]);
+  useEffect(() => {
+    if (quotationListRef.current) {
+      quotationListRef.current.scrollTop = 0;
+    }
+  }, [selectedDate]);
 
   const groupedByDate = useMemo(() => {
     return quotations.reduce((acc, quotation) => {
@@ -191,6 +185,19 @@ useEffect(() => {
         message: result?.message || "WhatsApp message prepared! Opening WhatsApp...",
         type: "success",
       });
+
+      setQuotations((currentQuotations) =>
+        currentQuotations.map((quotation) =>
+          quotation._id !== quotationId
+            ? quotation
+            : {
+                ...quotation,
+                weeks: (quotation.weeks || []).map((week) =>
+                  Number(week.weekNumber) === Number(weekNumber) ? { ...week, whatsappSentAt: result.sentAt || new Date().toISOString() } : week,
+                ),
+              },
+        ),
+      );
     } catch (error) {
       console.error("[WhatsApp Error]", error);
 
@@ -200,6 +207,13 @@ useEffect(() => {
         message: errorMessage,
         type: "error",
       });
+
+      if (error?.response?.status === 409) {
+        const month = currentDate.getMonth() + 1;
+        const year = currentDate.getFullYear();
+        const data = await getQuotationCalendarFeed(month, year);
+        setQuotations(data);
+      }
     }
   };
 
@@ -235,7 +249,7 @@ useEffect(() => {
 
             <div className="flex items-center gap-2 rounded-2xl border border-green-900/10 bg-white p-2 shadow-sm">
               <button
-               onClick={previousMonth}
+                onClick={previousMonth}
                 className="rounded-xl p-2 text-green-700 hover:bg-green-50"
                 aria-label="Previous month"
               >
@@ -357,7 +371,7 @@ useEffect(() => {
                 </p>
               )}
 
-              <div className="mt-5 max-h-[72vh] space-y-4 overflow-y-auto pr-1">
+              <div ref={quotationListRef} className="mt-5 max-h-[72vh] space-y-4 overflow-y-auto pr-1">
                 {loading ? (
                   [1, 2, 3].map((index) => (
                     <div key={index} className="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm animate-pulse">
@@ -383,7 +397,7 @@ useEffect(() => {
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                           <div>
                             <h3 className="text-xl font-bold text-gray-900">{quotation.cropName || "Quotation"}</h3>
-                            <p className="mt-1 text-sm text-gray-600">Generated on {new Date(quotation.createdAt).toLocaleString()}</p>
+                            <p className="mt-1 text-sm text-gray-600">Generated on {new Date(quotation.quotationDate || quotation.createdAt).toLocaleString()}</p>
                           </div>
                           <button
                             onClick={() => navigate(`/schedule/quotation/${quotation._id}`)}
@@ -424,10 +438,12 @@ useEffect(() => {
 
                                   <button
                                     onClick={() => handleWhatsApp(quotation._id, week.weekNumber)}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
+                                    disabled={Boolean(week.whatsappSentAt)}
+                                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-white ${week.whatsappSentAt ? "cursor-not-allowed bg-gray-400" : "bg-green-600 hover:bg-green-700"}`}
+                                    title={week.whatsappSentAt ? "WhatsApp message already sent for this day" : "Send WhatsApp message"}
                                   >
                                     <FaWhatsapp />
-                                    WhatsApp
+                                    {week.whatsappSentAt ? "Sent" : "WhatsApp"}
                                   </button>
                                 </div>
 
@@ -449,6 +465,11 @@ useEffect(() => {
                                     {farmer.number || "N/A"}
                                   </div>
                                   <div>{week.date ? `Week date: ${new Date(week.date).toLocaleDateString()}` : "Week date not set"}</div>
+                                  {week.whatsappSentAt && (
+                                    <div className="font-semibold text-gray-600">
+                                      WhatsApp sent: {new Date(week.whatsappSentAt).toLocaleString()}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             ))
