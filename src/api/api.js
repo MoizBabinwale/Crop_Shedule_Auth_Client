@@ -2,9 +2,9 @@ import axios from "axios";
 
 import { BASE_URL } from "../config/baseURL.js";
 
-export const getCropData = async () => {
+export const getCropData = async ({ page = 1, pageSize = 25, search = "" } = {}) => {
   try {
-    const response = await axios.get(`${BASE_URL}/crop`);
+    const response = await axios.get(`${BASE_URL}/crop`, { params: { page, pageSize, search } });
     if (response) {
       return response;
     }
@@ -13,6 +13,25 @@ export const getCropData = async () => {
     return [];
   }
 };
+
+const farmerRequest = (method, path = "", data, params) => {
+  const token = sessionStorage.getItem("token");
+  return axios({
+    method,
+    url: `${BASE_URL}/farmers${path}`,
+    data,
+    params,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+export const getFarmers = async ({ page = 1, pageSize = 25, search = "" } = {}) =>
+  (await farmerRequest("get", "", undefined, { page, pageSize, search })).data;
+export const getFarmerOptions = async () => (await farmerRequest("get", "/quotation-options")).data;
+export const addFarmer = async (data) => (await farmerRequest("post", "", data)).data;
+export const updateFarmer = async (id, data) => (await farmerRequest("put", `/${id}`, data)).data;
+export const deleteFarmer = async (id) => (await farmerRequest("delete", `/${id}`)).data;
+
 // Function to get crop by ID
 export const getCropById = async (cropId) => {
   try {
@@ -163,11 +182,11 @@ export const createQuotation = async (quotationData) => {
     return response.data;
   } catch (error) {
     console.error("Error creating quotation:", error);
-    throw new Error(error.response?.data?.error || "Failed to create quotation.");
+    throw new Error(error.response?.data?.message || error.response?.data?.error || "Failed to create quotation.");
   }
 };
 
-export const getAllQuotations = async () => {
+export const getAllQuotations = async ({ page = 1, pageSize = 50, search = "" } = {}) => {
   try {
     const token = sessionStorage.getItem("token"); // ✅ moved here
 
@@ -176,12 +195,13 @@ export const getAllQuotations = async () => {
     }
 
     const res = await axios.get(`${BASE_URL}/quotations/all`, {
+      params: { page, pageSize, search },
       headers: {
         Authorization: `Bearer ${token}`,
       },
     });
 
-    return res.data.quotations;
+    return res.data;
   } catch (error) {
     console.error("Error fetching quotations:", error);
     throw error;
@@ -357,6 +377,62 @@ export const getQuotationBillById = async (billId) => {
     throw error;
   }
 };
+
+export const createProformaInvoice = async (invoiceData) => {
+  const token = sessionStorage.getItem("token");
+  if (!token) throw new Error("No auth token found");
+
+  const res = await axios.post(`${BASE_URL}/proforma-invoices`, invoiceData, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data.invoice;
+};
+
+export const getFarmerQuotations = async (farmerId) => {
+  const token = sessionStorage.getItem("token");
+  const res = await axios.get(`${BASE_URL}/proforma-invoices/farmer/${farmerId}/quotations`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data.quotations;
+};
+
+export const createCombinedProformaInvoice = async (invoiceData) => {
+  const token = sessionStorage.getItem("token");
+  if (!token) throw new Error("No auth token found");
+  const res = await axios.post(`${BASE_URL}/proforma-invoices/combined`, invoiceData, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data.invoice;
+};
+
+export const getProformaInvoiceById = async (invoiceId) => {
+  const token = sessionStorage.getItem("token");
+  if (!token) throw new Error("No auth token found");
+
+  const res = await axios.get(`${BASE_URL}/proforma-invoices/${invoiceId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data.invoice;
+};
+
+export const getCombinedProformaInvoices = async ({ page = 1, pageSize = 25, search = "" } = {}) => {
+  const token = sessionStorage.getItem("token");
+  if (!token) throw new Error("No auth token found");
+  const res = await axios.get(`${BASE_URL}/proforma-invoices/combined/list`, {
+    params: { page, pageSize, search },
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data;
+};
+
+export const deleteProformaInvoice = async (invoiceId) => {
+  const token = sessionStorage.getItem("token");
+  if (!token) throw new Error("No auth token found");
+  const res = await axios.delete(`${BASE_URL}/proforma-invoices/${invoiceId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data;
+};
 export const getScheduleById = async (scheduleId) => {
   try {
     const token = sessionStorage.getItem("token");
@@ -404,9 +480,10 @@ export const copyCrop = async (cropId, data) => {
   return res.data;
 };
 
-export const getUserQuotations = async () => {
+export const getUserQuotations = async ({ page = 1, pageSize = 50 } = {}) => {
   const token = sessionStorage.getItem("token");
   const res = await axios.get(`${BASE_URL}/quotations/by-user`, {
+    params: { page, pageSize },
     headers: { Authorization: `Bearer ${token}` },
   });
   return res.data;

@@ -102,6 +102,7 @@ const ProductList = () => {
     setProductPrice(product.pricePerAcre); // <-- set price in the state for editing
     setProductCategory(product.category); // <-- set price in the state for editing
     setProductRate(product.rate);
+    setBottlePerml(product.bottlePerml);
   };
 
   // Delete handler

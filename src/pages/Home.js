@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, FileText, Images, Leaf, PackageSearch, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarDays, FileText, Images, Leaf, PackageSearch, ReceiptText, ShieldCheck, UsersRound } from "lucide-react";
 import bannerImg from "../assets/banner.jpg";
 import medicineImg from "../assets/medicine.jpeg";
 import aboutImg from "../assets/aboutpage.jpg";
@@ -9,11 +9,14 @@ import { useAuth } from "../context/AuthContext";
 const Home = () => {
   const { auth } = useAuth();
 
-  const canViewCropSchedules = auth.user?.role === "admin" || auth.user?.canSeeSchedule || auth.user?.canEditSchedule || auth.user?.canRemoveSchedule;
+  const canViewCropSchedules = auth.user?.role === "admin" || auth.user?.canCreateCrop || auth.user?.canSeeSchedule || auth.user?.canEditSchedule || auth.user?.canRemoveSchedule;
+  const canManageFarmers = auth.user?.role === "admin" || auth.user?.canManageFarmers;
 
   const services = [
     { title: "Crop Schedules", desc: "Plan week-wise crop care with organized schedules and product instructions.", icon: CalendarDays, to: "/croplists", visible: canViewCropSchedules },
+    { title: "Farmer ID Master", desc: "Maintain farmer contact and location details with unique mobile records.", icon: UsersRound, to: "/farmers", visible: canManageFarmers },
     { title: "Quotations", desc: "Create, review, and manage quotations from a clean digital workflow.", icon: FileText, to: "/quotation/master", visible: true },
+    { title: "Combined Proforma Invoices", desc: "View and manage combined proforma invoices for all selected plots.", icon: ReceiptText, to: "/proforma-invoices", visible: auth.user?.role === "admin" || !!auth.user?.canCreateQuotation },
     { title: "Products", desc: "Maintain product details, pricing, and usage guidance in one place.", icon: PackageSearch, to: "/products", visible: auth.user?.role !== "user" },
     { title: "About Parnanetra", desc: "Learn about the research-led work behind the agro system.", icon: Leaf, to: "/about", visible: true },
     { title: "Gallery", desc: "View field visits, awareness programs, and farming outcomes.", icon: Images, to: "/gallery", visible: true },

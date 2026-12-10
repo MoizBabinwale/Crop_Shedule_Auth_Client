@@ -55,8 +55,8 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.19",
-    "baseline-browser-mapping": "^2.10.40",
-    "caniuse-lite": "^1.0.30001800",
+    "baseline-browser-mapping": "^2.11.43",
+    "caniuse-lite": "^1.0.30001832",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.1"
   }

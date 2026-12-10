@@ -1,10 +1,11 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { BASE_URL } from "../config/baseURL.js";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
+  const bootstrapStarted = useRef(false);
   const [auth, setAuth] = useState({
     isLoggedIn: false,
     user: null,
@@ -14,6 +15,11 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
+    // React Strict Mode re-runs effects in development. Keep the bootstrap
+    // request one-shot so it cannot result in duplicate /me calls.
+    if (bootstrapStarted.current) return;
+    bootstrapStarted.current = true;
+
     const bootstrap = async () => {
       const saved = sessionStorage.getItem("authState");
 
@@ -97,36 +103,24 @@ export function AuthProvider({ children }) {
     }
   }, [auth]);
 
-  useEffect(() => {
-    if (!auth.isLoggedIn || !auth.token || !auth.user?._id) return undefined;
+  const refreshUser = useCallback(async () => {
+    const token = sessionStorage.getItem("token");
+    if (!token) return null;
 
-    const intervalId = window.setInterval(async () => {
-      try {
-        const res = await axios.get(`${BASE_URL}/auth/me`, {
-          headers: {
-            Authorization: `Bearer ${auth.token}`,
-          },
-        });
+    const res = await axios.get(`${BASE_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const freshUser = res.data;
 
-        const freshUser = res.data;
-        sessionStorage.setItem("user", JSON.stringify(freshUser));
+    sessionStorage.setItem("user", JSON.stringify(freshUser));
+    setAuth((prev) => ({ ...prev, isLoggedIn: true, token, user: freshUser }));
 
-        setAuth((prev) => ({
-          ...prev,
-          user: freshUser,
-        }));
+    if (freshUser.isActive === false || !freshUser.approved) {
+      logout();
+    }
 
-        const mustLogout = freshUser.isActive === false || !freshUser.approved;
-        if (mustLogout) {
-          logout();
-        }
-      } catch (error) {
-        console.error("Status refresh failed:", error);
-      }
-    }, 10000);
-
-    return () => window.clearInterval(intervalId);
-  }, [auth.isLoggedIn, auth.token, auth.user?._id]);
+    return freshUser;
+  }, []);
 
   const loginUser = (token, user) => {
     setAuth({
@@ -169,6 +163,7 @@ export function AuthProvider({ children }) {
         auth,
         loginUser,
         loginUserWithGoogle,
+        refreshUser,
         logout,
         setAuth,
       }}

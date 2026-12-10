@@ -1,0 +1,236 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { toast } from "react-toastify";
+import { addFarmer, deleteFarmer, getFarmers, updateFarmer } from "../api/api";
+import Loading from "../components/Loading";
+
+const emptyFarmer = {
+  name: "",
+  number: "",
+  email: "",
+  village: "",
+  tahsil: "",
+  district: "",
+  state: "",
+};
+
+const FarmerMaster = () => {
+  const [farmers, setFarmers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(emptyFarmer);
+
+  const loadFarmers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await getFarmers({ page, pageSize: 25, search });
+      setFarmers(data.farmers || data);
+      setTotal(data.total || data.length || 0);
+      setTotalPages(data.totalPages || 1);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not load farmer records");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, search]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(loadFarmers, 250);
+    return () => window.clearTimeout(timeout);
+  }, [loadFarmers]);
+
+  const openNewFarmer = () => {
+    setEditingId(null);
+    setForm(emptyFarmer);
+    setModalOpen(true);
+  };
+
+  const openEditFarmer = (farmer) => {
+    setEditingId(farmer._id);
+    setForm({
+      name: farmer.name || "",
+      number: farmer.number || "",
+      email: farmer.email || "",
+      village: farmer.village || "",
+      tahsil: farmer.tahsil || "",
+      district: farmer.district || "",
+      state: farmer.state || "",
+    });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      if (editingId) {
+        await updateFarmer(editingId, form);
+        toast.success("Farmer details updated");
+      } else {
+        await addFarmer(form);
+        toast.success("Farmer added to master");
+      }
+      setModalOpen(false);
+      await loadFarmers();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not save farmer details");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (farmer) => {
+    if (!window.confirm(`Delete farmer record for ${farmer.name}?`)) return;
+    try {
+      await deleteFarmer(farmer._id);
+      setFarmers((current) => current.filter((entry) => entry._id !== farmer._id));
+      toast.success("Farmer removed from master");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not delete farmer");
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-bold text-green-700">शेतकरी नोंदी / FARMER RECORDS</p>
+          <h1 className="mt-1 text-3xl font-black text-slate-950">Farmer ID Master</h1>
+        </div>
+        <button onClick={openNewFarmer} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 font-semibold text-white hover:bg-green-800">
+          <Plus size={18} /> Add Farmer
+        </button>
+      </div>
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-slate-600">{total} farmer{total === 1 ? "" : "s"}</p>
+        <label className="relative block w-full sm:max-w-sm">
+          <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search name, mobile, village, or ID"
+            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+          />
+        </label>
+      </div>
+
+      {loading ? (
+        <Loading />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+              <tr>
+                <th className="px-4 py-3">शेतकरी नाव</th>
+                <th className="px-4 py-3">मोबाईल नंबर</th>
+                <th className="px-4 py-3">ईमेल</th>
+                <th className="px-4 py-3">गाव / Village</th>
+                <th className="px-4 py-3">तालुका</th>
+                <th className="px-4 py-3">जिल्हा</th>
+                <th className="px-4 py-3">राज्य</th>
+                {/* <th className="px-4 py-3">Farmer ID</th> */}
+                <th className="px-4 py-3">Created By</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {farmers.map((farmer) => (
+                <tr key={farmer._id} className="align-top hover:bg-green-50/40">
+                  <td className="px-4 py-3 font-semibold text-slate-900">{farmer.name}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{farmer.number}</td>
+                  <td className="px-4 py-3">{farmer.email || "—"}</td>
+                  <td className="px-4 py-3">{farmer.village || "—"}</td>
+                  <td className="px-4 py-3">{farmer.tahsil || "—"}</td>
+                  <td className="px-4 py-3">{farmer.district || "—"}</td>
+                  <td className="px-4 py-3">{farmer.state || "—"}</td>
+                  {/* <td className="max-w-[180px] break-all px-4 py-3 font-mono text-xs text-slate-600">{farmer._id}</td> */}
+                  <td className="max-w-[180px] break-all px-4 py-3 text-xs text-slate-600">{farmer.createdByName || farmer.createdBy?.name || "—"}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <button onClick={() => openEditFarmer(farmer)} title="Edit farmer" aria-label={`Edit ${farmer.name}`} className="rounded-md p-2 text-slate-600 hover:bg-green-100 hover:text-green-800">
+                        <Pencil size={16} />
+                      </button>
+                      <button onClick={() => handleDelete(farmer)} title="Delete farmer" aria-label={`Delete ${farmer.name}`} className="rounded-md p-2 text-red-600 hover:bg-red-50">
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {farmers.length === 0 && (
+                <tr>
+                  <td colSpan="10" className="px-4 py-12 text-center text-slate-500">
+                    {search ? "No matching farmers" : "No farmer records yet"}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {!loading && totalPages > 1 && (
+        <div className="mt-5 flex items-center justify-end gap-3 text-sm">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-md border border-slate-300 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-40">
+            Previous
+          </button>
+          <span className="text-slate-600">Page {page} of {totalPages}</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className="rounded-md border border-slate-300 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event) => event.target === event.currentTarget && setModalOpen(false)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="farmer-modal-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl sm:p-7">
+            <div className="mb-5 flex items-center justify-between gap-4">
+              <h2 id="farmer-modal-title" className="text-xl font-bold text-slate-900">{editingId ? "Edit Farmer Details" : "Add Farmer"}</h2>
+              <button onClick={() => setModalOpen(false)} aria-label="Close dialog" className="rounded-md p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">शेतकरी नाव / Farmer name
+                <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">मोबाईल नंबर / Mobile number
+                <input required type="tel" inputMode="numeric" pattern="[0-9+() -]{10,16}" value={form.number} onChange={(event) => setForm({ ...form, number: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">ईमेल / Email
+                <input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">गाव / Village
+                <input value={form.village} onChange={(event) => setForm({ ...form, village: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">तालुका / Tahsil
+                <input value={form.tahsil} onChange={(event) => setForm({ ...form, tahsil: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">जिल्हा / District
+                <input value={form.district} onChange={(event) => setForm({ ...form, district: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">राज्य / State
+                <input value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={saving} className="rounded-md bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60">{saving ? "Saving…" : editingId ? "Save changes" : "Add farmer"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+};
+
+export default FarmerMaster;

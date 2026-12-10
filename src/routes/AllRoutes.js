@@ -10,10 +10,14 @@ import QuotationMaster from "../pages/QuotationMaster.jsx";
 import QuotationCalendar from "../pages/QuotationCalendar.jsx";
 import QuotationReminders from "../pages/QuotationReminders.jsx";
 import QuotationBill from "../pages/QuotationBill.js";
+import ProformaInvoice from "../pages/ProformaInvoice.jsx";
+import CombinedProformaCreate from "../pages/CombinedProformaCreate.jsx";
+import CombinedProformaDashboard from "../pages/CombinedProformaDashboard.jsx";
 import ScheduleBill from "../pages/ScheduleBill.js";
 import ScheduleBillView from "../components/ScheduleBilView.js";
 import ScheduleView from "../pages/ScheduleView.js";
 import CropList from "../pages/CropList.js";
+import FarmerMaster from "../pages/FarmerMaster.jsx";
 import BillsPage from "../pages/BillsPage.js";
 import GalleryPage from "../pages/GalleryPage.js";
 import ProtectedRoute from "./ProtectedRoute.jsx";
@@ -97,8 +101,16 @@ const AllRoutes = () => {
       <Route
         path="/croplists"
         element={
-          <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canSeeSchedule || user.canEditSchedule || user.canRemoveSchedule}>
+          <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateCrop || user.canSeeSchedule || user.canEditSchedule || user.canRemoveSchedule}>
             <CropList />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/farmers"
+        element={
+          <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canManageFarmers}>
+            <FarmerMaster />
           </ProtectedRoute>
         }
       />
@@ -154,6 +166,9 @@ const AllRoutes = () => {
         }
       />
       <Route path="/quotationBill/view/:quotationId" element={<QuotationBill />} />
+      <Route path="/proforma-invoice/create" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateQuotation}><CombinedProformaCreate /></ProtectedRoute>} />
+      <Route path="/proforma-invoices" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateQuotation}><CombinedProformaDashboard /></ProtectedRoute>} />
+      <Route path="/proforma-invoice/:invoiceId" element={<ProtectedRoute><ProformaInvoice /></ProtectedRoute>} />
       <Route path="/gallery" element={<GalleryPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 

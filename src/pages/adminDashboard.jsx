@@ -12,10 +12,28 @@ import ConfirmDialog from "../components/ConfirmDialog";
 
 import { useCallback } from "react";
 
+const AccessSwitch = ({ checked, label, onChange }) => (
+  <span className="inline-flex shrink-0 items-center gap-2">
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${checked ? "bg-green-600" : "bg-gray-300"}`}
+    >
+      <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`} />
+    </button>
+    <span className={`w-7 text-xs font-bold ${checked ? "text-green-700" : "text-gray-500"}`}>{checked ? "ON" : "OFF"}</span>
+  </span>
+);
+
 export default function AdminDashboard() {
   const { auth, setAuth, logout } = useAuth();
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
+  const [userPage, setUserPage] = useState(1);
+  const [userTotalPages, setUserTotalPages] = useState(1);
 
   const [loading, setLoading] = useState(false);
 
@@ -44,25 +62,27 @@ export default function AdminDashboard() {
   const visibleUsers = users.filter((u) => u._id !== currentAdmin?._id);
   const canShowEmptyUsersState = currentRole === "admin" || currentViewAccess !== "none";
   const canAccessQuotationCalendar = auth?.user?.role === "admin" || auth?.user?.canAccessQuotationCalendar;
+  // const canManageFarmers = currentRole === "admin" || auth?.user?.canManageFarmers;
 
   // Fetch all users
   const getAllUsers = useCallback(async () => {
     setLoading(true);
 
     try {
-      const response = await axios.get(`${BASE_URL}/auth/admin/get-users`, {
+      const response = await axios.get(`${BASE_URL}/auth/admin/get-users?page=${userPage}&pageSize=25`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
 
       setUsers(response.data.users);
+      setUserTotalPages(response.data.totalPages || 1);
     } catch (error) {
       console.error("Error fetching users:", error);
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, userPage]);
 
   // Approve user
   const approveUser = async (id) => {
@@ -147,10 +167,13 @@ export default function AdminDashboard() {
     state: "",
     viewAccess: "none",
     canEditSchedule: false,
+    canCreateCrop: false,
+            canManageFarmers: false,
     canSeeSchedule: false,
     canRemoveSchedule: false,
     canAccessQuotationCalendar: false,
-      canActiveQuotation: false,
+    canCreateQuotation: false,
+    canActiveQuotation: false,
   });
 
   const updateUserDetails = async () => {
@@ -202,10 +225,13 @@ export default function AdminDashboard() {
       state: user.state || "",
       viewAccess: user.viewAccess || "none",
       canEditSchedule: user.canEditSchedule || false,
+      canCreateCrop: user.canCreateCrop || false,
+      canManageFarmers: user.canManageFarmers || false,
       canSeeSchedule: user.canSeeSchedule || false,
       canRemoveSchedule: user.canRemoveSchedule || false,
       canAccessQuotationCalendar: user.canAccessQuotationCalendar || false,
-        canActiveQuotation: user.canActiveQuotation || false,
+      canCreateQuotation: user.canCreateQuotation || false,
+      canActiveQuotation: user.canActiveQuotation || false,
     });
     setEditUserModal(true);
   };
@@ -316,6 +342,15 @@ export default function AdminDashboard() {
               </div>
               </>
             )}
+            {/* {canManageFarmers && (
+              <div className="mb-5 w-full rounded-2xl border border-green-900/10 bg-white p-5 shadow-sm sm:max-w-md">
+                <h2 className="mb-2 text-xl font-bold text-green-700">Farmer ID Master</h2>
+                <p className="text-gray-700">Add, update, and remove farmer records.</p>
+                <button onClick={() => navigate("/farmers")} className="mt-3 rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700">
+                  Open Farmer Master
+                </button>
+              </div>
+            )} */}
           </div>
           {loading ? (
             <Loading />
@@ -484,6 +519,29 @@ export default function AdminDashboard() {
                   </tbody>
                 </table>
               )}
+              {canShowEmptyUsersState && userTotalPages > 1 && (
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  className="btn-secondary disabled:opacity-50"
+                  disabled={userPage === 1}
+                  onClick={() => setUserPage((page) => page - 1)}
+                >
+                  Previous
+                </button>
+                <span className="text-sm text-gray-600">
+                  Page {userPage} of {userTotalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn-secondary disabled:opacity-50"
+                  disabled={userPage >= userTotalPages}
+                  onClick={() => setUserPage((page) => page + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
             </div>
           )}
         </div>
@@ -579,54 +637,69 @@ export default function AdminDashboard() {
                 <p className="text-xs text-gray-500">Control which users this user can see in the admin list.</p>
               </label>
 
-              <label className="flex flex-col gap-1 rounded border p-3 bg-white">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={editForm.canSeeSchedule} onChange={(e) => setEditForm({ ...editForm, canSeeSchedule: e.target.checked })} />
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium">Can view farmer schedules</span>
+                  <AccessSwitch checked={editForm.canSeeSchedule} label="Can view farmer schedules" onChange={(checked) => setEditForm({ ...editForm, canSeeSchedule: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows this user to view schedules created for farmers.</p>
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1 rounded border p-3 bg-white">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={editForm.canEditSchedule} onChange={(e) => setEditForm({ ...editForm, canEditSchedule: e.target.checked })} />
-                  <span className="text-sm font-medium">Can create or update schedules</span>
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium">Can create Schedule</span>
+                  <AccessSwitch checked={editForm.canCreateCrop} label="Can create Schedule" onChange={(checked) => setEditForm({ ...editForm, canCreateCrop: checked })} />
                 </div>
-                <p className="text-xs text-gray-500">Grants permission to create new schedules or edit existing ones.</p>
-              </label>
+                <p className="text-xs text-gray-500">Allows this user to add new Crop/schedule.</p>
+              </div>
 
-              <label className="flex flex-col gap-1 rounded border p-3 bg-white">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={editForm.canRemoveSchedule} onChange={(e) => setEditForm({ ...editForm, canRemoveSchedule: e.target.checked })} />
+              {/* <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium">Can manage Farmer ID Master</span>
+                  <AccessSwitch checked={editForm.canManageFarmers} label="Can manage Farmer ID Master" onChange={(checked) => setEditForm({ ...editForm, canManageFarmers: checked })} />
+                </div>
+                <p className="text-xs text-gray-500">Allows this subadmin to add, edit, and delete farmer records.</p>
+              </div> */}
+
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium">Can generate or update schedules</span>
+                  <AccessSwitch checked={editForm.canEditSchedule} label="Can generate or update schedules" onChange={(checked) => setEditForm({ ...editForm, canEditSchedule: checked })} />
+                </div>
+                <p className="text-xs text-gray-500">Allows opening the schedule editor and saving schedule changes.</p>
+              </div>
+
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium">Can remove schedules</span>
+                  <AccessSwitch checked={editForm.canRemoveSchedule} label="Can remove schedules" onChange={(checked) => setEditForm({ ...editForm, canRemoveSchedule: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows deleting schedules (use with caution).</p>
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1 rounded border p-3 bg-white">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={editForm.canAccessQuotationCalendar} onChange={(e) => setEditForm({ ...editForm, canAccessQuotationCalendar: e.target.checked })} />
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium">Can access quotation calendar</span>
+                  <AccessSwitch checked={editForm.canAccessQuotationCalendar} label="Can access quotation calendar" onChange={(checked) => setEditForm({ ...editForm, canAccessQuotationCalendar: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows opening the shared quotation calendar and sending reminders.</p>
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1 rounded border p-3 bg-white">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editForm.canActiveQuotation}
-                    onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        canActiveQuotation: e.target.checked,
-                      })
-                    }
-                  />
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium">Can create quotations</span>
+                  <AccessSwitch checked={editForm.canCreateQuotation} label="Can create quotations" onChange={(checked) => setEditForm({ ...editForm, canCreateQuotation: checked })} />
+                </div>
+                <p className="text-xs text-gray-500">Allows generating quotations from the crop list.</p>
+              </div>
+
+              <div className="flex flex-col gap-1 rounded border bg-white p-3">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium">Can activate / deactivate quotations</span>
+                  <AccessSwitch checked={editForm.canActiveQuotation} label="Can activate or deactivate quotations" onChange={(checked) => setEditForm({ ...editForm, canActiveQuotation: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">When enabled the user can toggle a quotation's active state (affects calendar visibility).</p>
-              </label>
+              </div>
 
               <input placeholder="Place" value={editForm.place} onChange={(e) => setEditForm({ ...editForm, place: e.target.value })} className="p-2 border rounded" />
 

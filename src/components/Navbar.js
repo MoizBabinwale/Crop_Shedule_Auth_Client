@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, User, X } from "lucide-react";
+import { Bell, ChevronDown, LayoutDashboard, LogIn, LogOut, Mail, Menu, User, X } from "lucide-react";
 import logo from "../assets/logo.jpg";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
@@ -18,12 +18,23 @@ const Navbar = () => {
     { to: "/about", label: "About", visible: true },
     { to: "/products", label: "Products", visible: auth?.user && auth.user?.role !== "user" },
     {
+      to: "/farmers",
+      label: "Farmer ID Master",
+      visible: auth?.user?.role === "admin" || (auth?.user?.role === "subadmin" && auth.user?.canManageFarmers),
+    },
+    {
       to: "/quotation/master",
       label: auth?.user?.role === "user" ? "Quotations" : "Quotation Master",
       visible: auth?.isLoggedIn,
     },
+    {
+      to: "/proforma-invoice/create",
+      label: "Combined Proforma",
+      title: "Create Combined Proforma Invoice",
+      visible: auth?.user?.role === "admin" || (auth?.user?.role === "subadmin" && auth.user?.canCreateQuotation),
+    },
     { to: "/quotation/createQuotation", label: "Generate", visible: auth?.user && auth.user?.role === "user" },
-    { to: "/contact", label: "Contact", visible: true },
+    { to: "/contact", label: "Contact", visible: !auth?.isLoggedIn },
   ];
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -42,7 +53,7 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 border-b border-green-900/10 bg-white/95 text-slate-900 shadow-sm backdrop-blur print:hidden">
-      <div className="container-pro px-4">
+      <div className="w-full px-3 sm:px-5">
         <div className="flex h-20 items-center justify-between gap-4">
           <Link to="/" className="flex min-w-0 items-center gap-3" onClick={() => setMenuOpen(false)}>
             <img src={logo} alt="Parnanetra logo" className="h-12 w-12 shrink-0 rounded-xl object-contain ring-1 ring-green-900/10" />
@@ -57,6 +68,7 @@ const Navbar = () => {
               <Link
                 key={link.to}
                 to={link.to}
+                title={link.title}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive(link.to) ? "bg-green-700 text-white shadow-sm" : "text-slate-700 hover:bg-green-50 hover:text-green-800"}`}
               >
                 {link.label}
@@ -92,6 +104,9 @@ const Navbar = () => {
                     <button onClick={goToDashboard} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-green-50">
                       <LayoutDashboard size={17} /> Dashboard
                     </button>
+                    <Link to="/contact" onClick={() => setProfileOpen(false)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-green-50">
+                      <Mail size={17} /> Contact
+                    </Link>
                     <button onClick={logout} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-red-600 hover:bg-red-50">
                       <LogOut size={17} /> Logout
                     </button>
@@ -123,6 +138,7 @@ const Navbar = () => {
                 key={link.to}
                 to={link.to}
                 onClick={() => setMenuOpen(false)}
+                title={link.title}
                 className={`block rounded-xl px-4 py-3 text-sm font-bold ${isActive(link.to) ? "bg-green-700 text-white" : "bg-slate-50 text-slate-800"}`}
               >
                 {link.label}
@@ -139,10 +155,13 @@ const Navbar = () => {
             )}
 
             {auth.isLoggedIn ? (
-              <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="grid grid-cols-3 gap-2 pt-2">
                 <button onClick={goToDashboard} className="btn-secondary">
                   <User size={17} /> Profile
                 </button>
+                <Link to="/contact" onClick={() => setMenuOpen(false)} className="btn-secondary">
+                  <Mail size={17} /> Contact
+                </Link>
                 <button onClick={logout} className="rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white">
                   Logout
                 </button>

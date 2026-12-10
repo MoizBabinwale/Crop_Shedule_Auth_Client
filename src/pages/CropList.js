@@ -1,6 +1,6 @@
 /* eslint-disable no-unused-vars */
 import React, { useCallback, useEffect, useState } from "react";
-import { addCropData, copyCrop, createQuotation, deleteCropById, editCropData, getCropById, getCropData, getSchedulesByCropId } from "../api/api";
+import { addCropData, copyCrop, createQuotation, deleteCropById, editCropData, getCropById, getCropData, getFarmerOptions, getSchedulesByCropId } from "../api/api";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
 import { confirmAlert } from "react-confirm-alert";
@@ -19,32 +19,32 @@ function CropList() {
   const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false);
   const [newCrop, setNewCrop] = useState({ name: "", description: "", weeks: "" });
   const [editCropId, setEditCropId] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   // const [acreValue, setAcreValue] = useState(0);
   const [acreValues, setAcreValues] = useState({});
 
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
+  const [farmerOptions, setFarmerOptions] = useState([]);
+  const [farmerOptionsLoading, setFarmerOptionsLoading] = useState(false);
   const [selectedScheduleId, setSelectedScheduleId] = useState(false);
   const [selectedCropId, setSelectedCropId] = useState("");
   const [farmerInfo, setFarmerInfo] = useState({
     _id: "",
-    name: "",
-    place: "",
-    tahsil: "",
-    district: "",
-    state: "",
-    number: "",
-    email: "",
+    entityType: "Farmer",
+    startDate: "",
   });
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const modalRef = useRef(null);
 
   const fetchCrops = useCallback(async () => {
-    const res = await getCropData();
-    if (res.data) {
-      setCropList(res.data);
+    const res = await getCropData({ page: currentPage, pageSize: 25, search: searchTerm });
+    if (res.data?.crops) {
+      setCropList(res.data.crops);
+      setTotalPages(res.data.totalPages || 1);
       setLoading(false);
     } else {
       toast.warning("Unable to fetch Data!", {
@@ -60,11 +60,10 @@ function CropList() {
       setLoading(false);
       setCropList([]);
     }
-  }, []);
+  }, [currentPage, searchTerm]);
 
   // Fetch crops
   useEffect(() => {
-    setLoading(true);
     fetchCrops();
   }, [fetchCrops]);
 
@@ -192,9 +191,8 @@ function CropList() {
   const handleGenerateQuotation = async (cropId, farmerData) => {
     setLoading(true);
     try {
-      const mobileDigits = String(farmerData?.number || "").replace(/\D/g, "");
-      if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
-        toast.error("A valid 10-digit mobile number is required");
+      if (!farmerData?._id) {
+        toast.error("Select a farmer from Farmer ID Master");
         return;
       }
       const crop = await getCropById(cropId);
@@ -281,14 +279,8 @@ function CropList() {
       setAcreValues({});
       setFarmerInfo({
         _id: "",
-        name: "",
-        place: "",
-        tahsil: "",
-        district: "",
-        state: "",
+        entityType: "Farmer",
         startDate: "",
-        number: "",
-        email: "",
       });
       const quotationId = res._id;
 
@@ -301,18 +293,25 @@ function CropList() {
     }
   };
 
-  const promptFarmerDetails = () => {
-    return new Promise((resolve) => {
-      const name = prompt("Enter Farmer Name:");
-      if (!name) return resolve(null);
+  const openFarmerQuotationModal = async (crop) => {
+    setSelectedCropId(crop._id);
+    setSelectedScheduleId(crop.scheduleId);
+    setFarmerInfo({ _id: "", entityType: "Farmer", startDate: "" });
+    setFarmerOptionsLoading(true);
 
-      const place = prompt("Enter Place:");
-      const tahsil = prompt("Enter Tahsil:");
-      const district = prompt("Enter District:");
-      const state = prompt("Enter State:");
-
-      resolve({ name, place, tahsil, district, state });
-    });
+    try {
+      const options = await getFarmerOptions();
+      setFarmerOptions(options);
+      if (options.length === 0) {
+        toast.info("Add a farmer in Farmer ID Master before creating a quotation");
+        return;
+      }
+      setShowModal(true);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not load farmers from Farmer ID Master");
+    } finally {
+      setFarmerOptionsLoading(false);
+    }
   };
 
   const [sortBy, setSortBy] = useState("createdAt"); // default sort by name
@@ -349,25 +348,13 @@ function CropList() {
   useEffect(() => {
     const loggedInUser = JSON.parse(sessionStorage.getItem("user"));
     setUserData(loggedInUser);
-
-    if (loggedInUser) {
-      setFarmerInfo({
-        _id: loggedInUser._id || "",
-        name: loggedInUser.name || "",
-        place: loggedInUser.place || "",
-        tahsil: loggedInUser.tahsil || "",
-        district: loggedInUser.district || "",
-        state: loggedInUser.state || "",
-        number: loggedInUser.number || "",
-        email: loggedInUser.email || "",
-        startDate: "",
-      });
-    }
   }, []);
 
   const canEdit = userData?.role === "admin" || userData?.canEditSchedule;
+  const canCreateCrop = userData?.role === "admin" || userData?.canCreateCrop;
   const canSee = userData?.role === "admin" || userData?.canSeeSchedule || userData?.canRemoveSchedule;
   const canDelete = userData?.role === "admin" || userData?.canRemoveSchedule;
+  const canCreateQuotation = userData?.role === "admin" || userData?.canCreateQuotation;
 
   return (
     <>
@@ -385,7 +372,7 @@ function CropList() {
                 type="text"
                 placeholder="Search Crop Name"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                 className="border border-green-300 rounded-lg p-2 text-sm text-green-700 placeholder-green-400 focus:outline-none focus:ring-2 focus:ring-green-400"
               />
 
@@ -398,7 +385,7 @@ function CropList() {
               </select>
 
               {/* ➕ Add Button */}
-              {canEdit && (
+              {canCreateCrop && (
                 <button
                   onClick={() => {
                     setIsDialogOpen(true);
@@ -458,40 +445,28 @@ function CropList() {
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => {
-                      const acres = parseFloat(acreValues[crop._id]);
+                  {canCreateQuotation && (
+                    <button
+                      disabled={farmerOptionsLoading}
+                      onClick={() => {
+                        const acres = parseFloat(acreValues[crop._id]);
 
-                      if (!acres || acres <= 0) {
-                        toast.warning("कृपया 0 पेक्षा जास्त एकर प्रविष्ट करा!", {
-                          position: "top-center",
-                          autoClose: 3000,
-                        });
-                        return;
-                      }
+                        if (!acres || acres <= 0) {
+                          toast.warning("कृपया 0 पेक्षा जास्त एकर प्रविष्ट करा!", {
+                            position: "top-center",
+                            autoClose: 3000,
+                          });
+                          return;
+                        }
 
-                      // Reset modal fields with latest user data
-                      if (userData) {
-                        setFarmerInfo({
-                          _id: userData._id || "",
-                          name: userData.name || "",
-                          place: userData.place || "",
-                          tahsil: userData.tahsil || "",
-                          district: userData.district || "",
-                          state: userData.state || "",
-                          startDate: "",
-                        });
-                      }
-
-                      setShowModal(true);
-                      setSelectedCropId(crop._id);
-                      setSelectedScheduleId(crop.scheduleId);
-                    }}
-                    className="bg-green-100 text-green-700 hover:bg-green-200 p-2 rounded-full shadow"
-                    title="Generate Quotation"
-                  >
-                    <FaFileInvoice />
-                  </button>
+                        openFarmerQuotationModal(crop);
+                      }}
+                      className="bg-green-100 text-green-700 hover:bg-green-200 p-2 rounded-full shadow disabled:cursor-wait disabled:opacity-60"
+                      title="Generate Quotation"
+                    >
+                      <FaFileInvoice />
+                    </button>
+                  )}
 
                   {crop.hasBill && crop.scheduleId && (
                     <button
@@ -524,6 +499,13 @@ function CropList() {
               </motion.div>
             ))}
           </div>
+          {totalPages > 1 && (
+            <div className="mt-6 flex items-center justify-center gap-3">
+              <button disabled={currentPage === 1} onClick={() => setCurrentPage((page) => page - 1)} className="px-4 py-2 rounded bg-gray-300 disabled:opacity-50">Prev</button>
+              <span className="text-sm text-gray-600">Page {currentPage} of {totalPages}</span>
+              <button disabled={currentPage >= totalPages} onClick={() => setCurrentPage((page) => page + 1)} className="px-4 py-2 rounded bg-gray-300 disabled:opacity-50">Next</button>
+            </div>
+          )}
 
           {/* Add/Edit Crop Modal */}
           {isDialogOpen && (
@@ -678,42 +660,24 @@ function CropList() {
           {showModal && (
             <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
               <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg space-y-3">
-                <h2 className="text-lg font-semibold text-green-700">Farmer Details</h2>
-                {/* Standard Text Fields */}
-                {["name", "place", "tahsil", "district", "state"].map((field) => (
-                  <input
-                    key={field}
-                    type="text"
-                    name={field}
-                    placeholder={`Enter ${field}`}
-                    value={farmerInfo[field]}
-                    onChange={(e) => setFarmerInfo({ ...farmerInfo, [field]: e.target.value })}
-                    className="w-full border rounded px-3 py-2 text-sm"
-                  />
-                ))}
-
-                {/* Specific Field: Mobile Number */}
-                <input
-                  type="tel"
-                  name="number"
-                  placeholder="Enter mobile number"
-                  value={farmerInfo.number}
-                  onChange={(e) => setFarmerInfo({ ...farmerInfo, number: e.target.value })}
+                <h2 className="text-lg font-semibold text-green-700">Select Farmer</h2>
+                <label className="block text-sm text-gray-700" htmlFor="quotation-farmer">
+                  Farmer ID Master
+                </label>
+                <select
+                  id="quotation-farmer"
+                  value={farmerInfo._id}
+                  onChange={(e) => setFarmerInfo({ ...farmerInfo, _id: e.target.value })}
                   className="w-full border rounded px-3 py-2 text-sm"
-                  maxLength={10} // Optional: Limits to 10 digits
-                  pattern="[0-9]*" // Optional: Encourages numeric keypad on mobile
                   required
-                />
-
-                {/* Specific Field: Email */}
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="Enter email address"
-                  value={farmerInfo.email}
-                  onChange={(e) => setFarmerInfo({ ...farmerInfo, email: e.target.value })}
-                  className="w-full border rounded px-3 py-2 text-sm"
-                />
+                >
+                  <option value="">Select a farmer</option>
+                  {farmerOptions.map((farmer) => (
+                    <option key={farmer._id} value={farmer._id}>
+                      {farmer.name}
+                    </option>
+                  ))}
+                </select>
                 <label className="block mt-2 text-sm text-gray-700">Select Starting Date</label>
                 <input
                   type="date"
@@ -730,9 +694,8 @@ function CropList() {
 
                   <button
                     onClick={() => {
-                      const mobileDigits = String(farmerInfo.number || "").replace(/\D/g, "");
-                      if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
-                        toast.error("A valid 10-digit mobile number is required");
+                      if (!farmerInfo._id) {
+                        toast.error("Select a farmer from Farmer ID Master");
                         return;
                       }
                       handleGenerateQuotation(selectedCropId, farmerInfo);

@@ -62,11 +62,12 @@ function QuotationMaster() {
     acres: "",
     quotationDate: "",
     createdAt: "",
-    farmerInfo: { name: "", place: "", number: "",_id: "",tahsil:"",district:"",state:"" },
+    farmerInfo: { name: "", place: "", number: "", _id: "", entityType: "User", tahsil: "", district: "", state: "" },
   });
 
   const ITEMS_PER_PAGE = 50;
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   /* ---------------- FETCH QUOTATIONS ---------------- */
   const fetchQuotations = useCallback(async () => {
@@ -74,16 +75,19 @@ function QuotationMaster() {
 
     try {
       setLoading(true);
-      const res = role === "admin" || role === "subadmin" ? await getAllQuotations() : await getUserQuotations();
+      const res = role === "admin" || role === "subadmin"
+        ? await getAllQuotations({ page: currentPage, pageSize: ITEMS_PER_PAGE, search })
+        : await getUserQuotations({ page: currentPage, pageSize: ITEMS_PER_PAGE });
 
-      setQuotations(res || []);
+      setQuotations(res?.quotations || []);
+      setTotalPages(res?.totalPages || 1);
     } catch (err) {
       console.error(err);
       setAlert({ message: "Failed to load quotations ❌", type: "error" });
     } finally {
       setLoading(false);
     }
-  }, [authLoading, role, userId]);
+  }, [authLoading, role, userId, currentPage, search]);
 
   useEffect(() => {
     fetchQuotations();
@@ -151,6 +155,7 @@ function QuotationMaster() {
         place: res?.farmerInfo?.place || "",
         number: res?.farmerInfo?.number || "",
         _id: resolvedFarmerId,
+        entityType: res?.farmerInfo?.entityType || "User",
         tahsil: res?.farmerInfo?.tahsil || "",
         district: res?.farmerInfo?.district || "",
         state: res?.farmerInfo?.state || "",
@@ -199,18 +204,8 @@ function QuotationMaster() {
   };
 
   // FILTER (ADMIN ONLY)
-  const filteredQuotations =
-    role === "admin" || role === "subadmin"
-      ? quotations.filter((q) => {
-          const s = search.toLowerCase();
-          return q.cropName?.toLowerCase().includes(s) || q.farmerInfo?.name?.toLowerCase().includes(s) || q.farmerInfo?.place?.toLowerCase().includes(s);
-        })
-      : quotations;
-
-  // PAGINATION LOGIC
-  const totalPages = Math.ceil(filteredQuotations.length / ITEMS_PER_PAGE);
-
-  const paginatedQuotations = filteredQuotations.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const filteredQuotations = quotations;
+  const paginatedQuotations = quotations;
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -228,7 +223,7 @@ function QuotationMaster() {
       {/* SEARCH */}
       {(role === "admin" || role === "subadmin") && (
         <div className="mb-4">
-          <input type="text" placeholder="Search by Farmer / Place / Crop" className="p-3 w-full border border-green-600 rounded-lg" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="text" placeholder="Search by Farmer / Place / Crop" className="p-3 w-full border border-green-600 rounded-lg" value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} />
         </div>
       )}
 
@@ -262,8 +257,8 @@ function QuotationMaster() {
                       <td className="p-3">{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</td>
 
                       <td className="p-3 font-medium">{q.cropName}</td>
-                      <td className="p-3 font-medium">{q.farmerInfo.name}</td>
-                      <td className="p-3 font-medium">{q.farmerInfo.place}</td>
+                      <td className="p-3 font-medium">{q.farmerInfo?.name}</td>
+                      <td className="p-3 font-medium">{q.farmerInfo?.place}</td>
                       <td className="p-3">{q.acres}</td>
                       <td className="p-3">{new Date(q.quotationDate || q.createdAt).toLocaleDateString()}</td>
 

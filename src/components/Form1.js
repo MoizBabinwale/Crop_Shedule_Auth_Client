@@ -7,11 +7,14 @@ import { useNavigate } from "react-router-dom";
 import Loading from "./Loading";
 import bgImage from "../assets/farme.jpg";
 import CommonAlert from "./CommonAlert";
+import { useAuth } from "../context/AuthContext";
 
 // import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
 // import InstructionSelector from "./InstructionSelector";
 
 const Form1 = () => {
+  const { auth } = useAuth();
+  const canEditSchedule = auth.user?.role === "admin" || auth.user?.canEditSchedule;
   const location = useLocation();
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -519,7 +522,10 @@ const Form1 = () => {
           </div>
 
           <form>
-            <div className="flex justify-center items-start min-h-screen py-10 px-4 bg-green-50 bg-cover bg-fixed" style={{ backgroundImage: `url(${bgImage})` }}>
+            <div
+              className="flex justify-center items-start min-h-screen py-10 px-4 bg-cover bg-center bg-fixed"
+              style={{ backgroundImage: `linear-gradient(135deg, rgba(7, 46, 28, 0.34), rgba(22, 101, 52, 0.18)), url(${bgImage})` }}
+            >
               <div className="w-full max-w-6xl space-y-6">
                 {weekForms.map((week, index) => (
                   <details key={index} className="border border-green-300 rounded-2xl shadow-lg bg-white overflow-hidden">
@@ -711,9 +717,11 @@ const Form1 = () => {
 
                 {/* Buttons */}
                 <div className="text-center mt-8 flex flex-col sm:flex-row justify-center gap-4">
-                  <button onClick={handleSubmit} className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-lg shadow font-medium transition">
-                    सभी शेड्यूल सेव करें
-                  </button>
+                  {canEditSchedule && (
+                    <button onClick={handleSubmit} className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-lg shadow font-medium transition">
+                      सभी शेड्यूल सेव करें
+                    </button>
+                  )}
                   <button onClick={handleClick} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg shadow transition">
                     👀 शेड्यूल पहा
                   </button>
