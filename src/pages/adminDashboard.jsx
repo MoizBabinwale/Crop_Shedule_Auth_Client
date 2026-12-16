@@ -342,6 +342,13 @@ export default function AdminDashboard() {
               </div>
               </>
             )}
+            {isAdmin && (
+              <div className="mb-5 w-full rounded-2xl border border-green-900/10 bg-white p-5 shadow-sm sm:max-w-md">
+                <h2 className="mb-2 text-xl font-bold text-green-700">Master Data</h2>
+                <p className="text-gray-700">Manage relation options used in Farmer ID Master.</p>
+                <button onClick={() => navigate("/masters")} className="mt-3 rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700">Open Masters</button>
+              </div>
+            )}
             {/* {canManageFarmers && (
               <div className="mb-5 w-full rounded-2xl border border-green-900/10 bg-white p-5 shadow-sm sm:max-w-md">
                 <h2 className="mb-2 text-xl font-bold text-green-700">Farmer ID Master</h2>
@@ -588,34 +595,35 @@ export default function AdminDashboard() {
       )}
 
       {editUserModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-3xl shadow-xl">
-            <h2 className="text-2xl font-bold text-green-700 mb-6">Edit User Details</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+            <h2 className="mb-2 text-2xl font-bold text-green-800">Edit User Details</h2>
+            <p className="mb-6 text-sm text-slate-500">Update account information and access permissions.</p>
 
             {/* FORM GRID */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <input placeholder="Full Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="p-2 border rounded" />
+            <div className="grid items-start grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <input placeholder="Full Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2" />
 
-              <input placeholder="Email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="p-2 border rounded" />
+              <input placeholder="Email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2" />
 
-              <input placeholder="Mobile Number" value={editForm.number} onChange={(e) => setEditForm({ ...editForm, number: e.target.value })} className="p-2 border rounded" />
+              <input placeholder="Mobile Number" value={editForm.number} onChange={(e) => setEditForm({ ...editForm, number: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2" />
 
-              <label className="space-y-1">
-                <span className="font-semibold">Role</span>
-                <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="p-2 border rounded w-full">
+              <label className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 lg:col-start-1">
+                <span className="w-full text-sm font-semibold text-slate-700">Role</span>
+                <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3">
                   <option value="user">User — basic access</option>
                   <option value="subadmin">Sub Admin — schedule support</option>
                   <option value="admin">Admin — full permissions</option>
                 </select>
-                <p className="text-xs text-gray-500">Choose the permission level for this user.</p>
+                <p className="w-full text-xs text-gray-500">Choose the permission level for this user.</p>
               </label>
 
-              <label className="space-y-1">
-                <span className="font-semibold">Account status</span>
+              <label className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <span className="w-full text-sm font-semibold text-slate-700">Account status</span>
                 <select
                   value={editForm.status}
                   onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                  className={`p-2 border rounded w-full ${
+                  className={`h-10 min-w-0 flex-1 rounded-lg border px-3 ${
                     editForm.status === "approved"
                       ? "bg-green-100 text-green-800 border-green-300"
                       : "bg-yellow-100 text-yellow-800 border-yellow-300"
@@ -624,30 +632,30 @@ export default function AdminDashboard() {
                   <option value="approved">Approved & Active</option>
                   <option value="pending">Pending approval</option>
                 </select>
-                <p className="text-xs text-gray-500">Set whether the user can log in and whether their account is approved.</p>
+                <p className="w-full text-xs text-gray-500">Set whether the user can log in and whether their account is approved.</p>
               </label>
 
-              <label className="space-y-1">
-                <span className="font-semibold">User visibility</span>
-                <select value={editForm.viewAccess} onChange={(e) => setEditForm({ ...editForm, viewAccess: e.target.value })} className="p-2 border rounded w-full">
+              <label className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <span className="w-full text-sm font-semibold text-slate-700">User visibility</span>
+                <select value={editForm.viewAccess} onChange={(e) => setEditForm({ ...editForm, viewAccess: e.target.value })} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3">
                   <option value="none">No user list access</option>
                   <option value="all-users">Can view all users</option>
                   <option value="subadmins">Can view subadmins only</option>
                 </select>
-                <p className="text-xs text-gray-500">Control which users this user can see in the admin list.</p>
+                <p className="w-full text-xs text-gray-500">Control which users this user can see in the admin list.</p>
               </label>
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can view farmer schedules</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 lg:col-start-1">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can view farmer schedules</span>
                   <AccessSwitch checked={editForm.canSeeSchedule} label="Can view farmer schedules" onChange={(checked) => setEditForm({ ...editForm, canSeeSchedule: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows this user to view schedules created for farmers.</p>
               </div>
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can create Schedule</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can create Schedule</span>
                   <AccessSwitch checked={editForm.canCreateCrop} label="Can create Schedule" onChange={(checked) => setEditForm({ ...editForm, canCreateCrop: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows this user to add new Crop/schedule.</p>
@@ -661,53 +669,53 @@ export default function AdminDashboard() {
                 <p className="text-xs text-gray-500">Allows this subadmin to add, edit, and delete farmer records.</p>
               </div> */}
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can generate or update schedules</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can generate or update schedules</span>
                   <AccessSwitch checked={editForm.canEditSchedule} label="Can generate or update schedules" onChange={(checked) => setEditForm({ ...editForm, canEditSchedule: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows opening the schedule editor and saving schedule changes.</p>
               </div>
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can remove schedules</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can remove schedules</span>
                   <AccessSwitch checked={editForm.canRemoveSchedule} label="Can remove schedules" onChange={(checked) => setEditForm({ ...editForm, canRemoveSchedule: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows deleting schedules (use with caution).</p>
               </div>
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can access quotation calendar</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can access quotation calendar</span>
                   <AccessSwitch checked={editForm.canAccessQuotationCalendar} label="Can access quotation calendar" onChange={(checked) => setEditForm({ ...editForm, canAccessQuotationCalendar: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows opening the shared quotation calendar and sending reminders.</p>
               </div>
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can create quotations</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can create quotations</span>
                   <AccessSwitch checked={editForm.canCreateQuotation} label="Can create quotations" onChange={(checked) => setEditForm({ ...editForm, canCreateQuotation: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">Allows generating quotations from the crop list.</p>
               </div>
 
-              <div className="flex flex-col gap-1 rounded border bg-white p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium">Can activate / deactivate quotations</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can activate / deactivate quotations</span>
                   <AccessSwitch checked={editForm.canActiveQuotation} label="Can activate or deactivate quotations" onChange={(checked) => setEditForm({ ...editForm, canActiveQuotation: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">When enabled the user can toggle a quotation's active state (affects calendar visibility).</p>
               </div>
 
-              <input placeholder="Place" value={editForm.place} onChange={(e) => setEditForm({ ...editForm, place: e.target.value })} className="p-2 border rounded" />
+              <input placeholder="Place" value={editForm.place} onChange={(e) => setEditForm({ ...editForm, place: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2 lg:col-start-1" />
 
-              <input placeholder="Tahsil" value={editForm.tahsil} onChange={(e) => setEditForm({ ...editForm, tahsil: e.target.value })} className="p-2 border rounded" />
+              <input placeholder="Tahsil" value={editForm.tahsil} onChange={(e) => setEditForm({ ...editForm, tahsil: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2" />
 
-              <input placeholder="District" value={editForm.district} onChange={(e) => setEditForm({ ...editForm, district: e.target.value })} className="p-2 border rounded" />
+              <input placeholder="District" value={editForm.district} onChange={(e) => setEditForm({ ...editForm, district: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2" />
 
-              <input placeholder="State" value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value })} className="p-2 border rounded" />
+              <input placeholder="State" value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2" />
             </div>
 
             {/* ACTIONS */}

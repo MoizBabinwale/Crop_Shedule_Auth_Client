@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FilePlus2, LoaderCircle, Search } from "lucide-react";
+import { FilePlus2, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { createCombinedProformaInvoice, createQuotationBill, getFarmerOptions, getFarmerQuotations } from "../api/api";
@@ -173,90 +173,89 @@ const CombinedProformaCreate = () => {
   if (loadingFarmers) return <div className="p-8"><Loading /></div>;
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        {/* <button type="button" onClick={() => navigate(-1)} className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-green-800"><ArrowLeft size={17} /> Back</button> */}
-        <h1 className="text-3xl font-black text-slate-950">Combined Proforma Invoice</h1>
-      </div>
-      <form onSubmit={handleGenerate} className="space-y-6">
-        <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2">
-          <label className="text-sm font-semibold text-slate-700">Farmer ID Master
-            <select required value={farmerId} onChange={(event) => setFarmerId(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2.5 font-normal">
+    <main className="min-h-[calc(100vh-80px)] bg-[#f4f6f3] px-4 py-8 sm:px-6 lg:px-8">
+      <form onSubmit={handleGenerate} className="mx-auto max-w-[1180px]">
+        <header className="mb-5 border-b-2 border-[#174d35] pb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#174d35]">Accounting Entry</p>
+          <h1 className="mt-1 text-2xl font-bold text-[#173b2a] sm:text-3xl">Combined Proforma Invoice</h1>
+        </header>
+
+        <section className="border border-slate-300 bg-white">
+          <h2 className="border-b border-slate-300 bg-[#edf4ef] px-5 py-3 text-sm font-bold uppercase tracking-wide text-[#174d35]">1. Farmer and Quotation Selection</h2>
+          <div className="grid gap-5 p-5 lg:grid-cols-[320px_1fr]">
+          <label className="text-sm font-bold text-slate-700">Select Farmer
+            <select required value={farmerId} onChange={(event) => setFarmerId(event.target.value)} className="mt-2 w-full rounded-none border-slate-400 px-3 py-2.5">
               <option value="">Select farmer</option>
               {farmers.map((farmer) => <option key={farmer._id} value={farmer._id}>{farmer.name}</option>)}
             </select>
           </label>
-          <p className="self-end pb-2 text-sm text-slate-600">Select quotations linked to this farmer to combine their plots into one invoice.</p>
+          <div className="border-l border-slate-200 pl-5 text-sm leading-6 text-slate-600"><p className="font-bold text-slate-800">Selection Instructions</p><p>Select one farmer and all quotations or plots to include in the combined invoice. Quotation bill rates are loaded automatically.</p></div>
+          </div>
         </section>
 
-        {farmerId && <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 className="font-bold text-slate-900">Select plots / quotations</h2><p className="text-sm text-slate-600">Product rates are taken from the saved quotation bills.</p></div>
-            <label className="relative block w-full sm:max-w-xs"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search crop or quotation" className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm" /></label>
+        {farmerId && <section className="mt-5 border border-slate-300 bg-white">
+          <div className="flex flex-col gap-3 border-b border-slate-300 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-[#174d35]">2. Plot / Quotation Register</h2>
+            <label className="relative block w-full sm:max-w-xs"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search crop or quotation" className="w-full rounded-none py-2 pl-9 pr-3 text-sm" /></label>
           </div>
-          {loadingQuotes ? <div className="p-6"><Loading /></div> : quotations.length === 0 ? <p className="p-6 text-sm text-slate-500">No quotations linked to this Farmer Master record yet.</p> : <div className="divide-y divide-slate-100">
+          {loadingQuotes ? <div className="p-6"><Loading /></div> : quotations.length === 0 ? <p className="p-6 text-sm text-slate-500">No quotations linked to this Farmer Master record.</p> : <div>
             {visibleQuotations.map((quotation) => {
               const selected = selectedIds.includes(quotation._id);
-              const bill = bills[quotation._id];
               const yieldEntry = yields[quotation._id] || { amount: "", unit: "MT" };
-              return <div key={quotation._id} className="p-4">
-                <div className="flex flex-wrap items-start gap-3">
-                  <input type="checkbox" checked={selected} onChange={() => toggleQuotation(quotation)} aria-label={`Select ${quotation.cropName}`} className="mt-1 h-4 w-4 accent-green-700" />
-                  <div className="min-w-[170px] flex-1"><h3 className="font-semibold text-slate-900">{quotation.cropName}</h3><p className="mt-1 text-sm text-slate-600">Actual acres: {Number(quotation.acres || 0).toLocaleString("en-IN")} · {new Date(quotation.quotationDate || quotation.createdAt).toLocaleDateString()}</p></div>
-                  {selected && <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-[150px_150px]">
-                    <label className="text-xs font-semibold text-slate-600">Estimated yield<input required type="number" min="0" step="0.01" value={yieldEntry.amount} onChange={(event) => updateYield(quotation._id, "amount", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
-                    <label className="text-xs font-semibold text-slate-600">Yield unit<select value={yieldEntry.unit} onChange={(event) => updateYield(quotation._id, "unit", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal"><option value="MT">Metric ton (MT)</option><option value="quintal">Quintal</option></select></label>
-                  </div>}
-                </div>
-                {selected && <div className="ml-7 mt-3">
-                  {!bill ? <p className="inline-flex items-center gap-2 text-sm text-slate-500"><LoaderCircle size={15} className="animate-spin" /> Loading product costs…</p> : <div className="overflow-x-auto rounded-md border border-slate-200"><table className="w-full min-w-[600px] text-left text-xs"><thead className="bg-slate-50 text-slate-600"><tr><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Rate</th><th className="px-3 py-2 text-right">Required bottles</th><th className="px-3 py-2 text-right">Amount</th></tr></thead><tbody className="divide-y divide-slate-100">{(bill.items || []).map((item, index) => <tr key={`${item.name}-${index}`}><td className="px-3 py-2">{item.name}</td><td className="px-3 py-2 text-right">{Number(item.rate || 0).toLocaleString("en-IN")}</td><td className="px-3 py-2 text-right">{Number(item.bottlePerml) > 0 ? Math.ceil((Number(item.totalMl) || 0) / Number(item.bottlePerml)).toLocaleString("en-IN") : `${item.ltrKg || 0} L/Kg`}</td><td className="px-3 py-2 text-right">{money(item.totalAmt)}</td></tr>)}</tbody></table></div>}
-                </div>}
+              return <div key={quotation._id} className={`grid gap-4 border-b border-slate-200 p-4 last:border-b-0 sm:grid-cols-[28px_1fr_330px] ${selected ? "bg-[#f7faf8]" : "bg-white"}`}>
+                <input type="checkbox" checked={selected} onChange={() => toggleQuotation(quotation)} aria-label={`Select ${quotation.cropName}`} className="mt-1 h-4 w-4 rounded-none accent-[#174d35]" />
+                <div><h3 className="font-bold text-slate-900">{quotation.cropName}</h3><p className="mt-1 text-sm text-slate-600">Actual acres: {Number(quotation.acres || 0).toLocaleString("en-IN")} · {new Date(quotation.quotationDate || quotation.createdAt).toLocaleDateString("en-GB")}</p></div>
+                {selected && <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold text-slate-600">Estimated yield<input required type="number" min="0" step="0.01" value={yieldEntry.amount} onChange={(event) => updateYield(quotation._id, "amount", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2 text-sm" /></label><label className="text-xs font-bold text-slate-600">Yield unit<select value={yieldEntry.unit} onChange={(event) => updateYield(quotation._id, "unit", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2 text-sm"><option value="MT">Metric ton (MT)</option><option value="quintal">Quintal</option></select></label></div>}
               </div>;
             })}
           </div>}
         </section>}
 
         {selectedIds.length > 0 && (
-          <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <div className="border-b p-4">
-              <h2 className="font-bold text-slate-900">Product billing summary</h2>
-              <p className="text-sm text-slate-600">Required bottles are calculated from the selected plots. Demo material is deducted from the billed quantity.</p>
+          <section className="mt-5 border border-slate-300 bg-white">
+            <div className="border-b border-slate-300 px-5 py-3">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-[#174d35]">3. Product Billing Register</h2>
             </div>
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th className="px-4 py-3">Product</th><th className="px-4 py-3 text-right">Rate</th><th className="px-4 py-3 text-right">Total bottles</th><th className="px-4 py-3 text-right">Demo material</th><th className="px-4 py-3 text-right">Bottles to be billed</th><th className="px-4 py-3 text-right">Amount</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{productRows.map((item) => <tr key={item.key}><td className="px-4 py-3 font-medium">{item.name}</td><td className="px-4 py-3 text-right">{item.rate.toLocaleString("en-IN")}</td><td className="px-4 py-3 text-right">{item.demoEligible ? item.requiredBottles.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "—"}</td><td className="px-4 py-3 text-right">{item.demoEligible ? <input type="number" min="0" max={item.requiredBottles} step="1" value={demoMaterials[item.key] || ""} onChange={(event) => setDemoMaterials((current) => ({ ...current, [item.key]: event.target.value }))} aria-label={`Demo material bottles for ${item.name}`} className="w-24 rounded border border-slate-300 px-2 py-1 text-right" /> : "—"}</td><td className="px-4 py-3 text-right">{item.demoEligible ? item.billedBottles.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "—"}</td><td className="px-4 py-3 text-right">{money(item.totalAmount)}</td></tr>)}</tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-sm">
+                <thead className="bg-[#edf4ef] text-slate-700"><tr><th className="border-b border-slate-300 px-4 py-3 text-left">Product</th><th className="border-b border-slate-300 px-4 py-3 text-right">Rate (₹)</th><th className="border-b border-slate-300 px-4 py-3 text-right">Total bottles</th><th className="border-b border-slate-300 px-4 py-3 text-right">Demo material</th><th className="border-b border-slate-300 px-4 py-3 text-right">Billed bottles</th><th className="border-b border-slate-300 px-4 py-3 text-right">Amount (₹)</th></tr></thead>
+                <tbody>{productRows.map((item) => <tr key={item.key} className="border-b border-slate-200"><td className="px-4 py-3 font-semibold">{item.name}</td><td className="px-4 py-3 text-right tabular-nums">{item.rate.toLocaleString("en-IN")}</td><td className="px-4 py-3 text-right tabular-nums">{item.demoEligible ? item.requiredBottles.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "—"}</td><td className="px-4 py-3 text-right">{item.demoEligible ? <input type="number" min="0" max={item.requiredBottles} step="1" value={demoMaterials[item.key] || ""} onChange={(event) => setDemoMaterials((current) => ({ ...current, [item.key]: event.target.value }))} aria-label={`Demo material bottles for ${item.name}`} className="ml-auto w-24 rounded-none border-slate-400 px-2 py-1 text-right" /> : "—"}</td><td className="px-4 py-3 text-right tabular-nums">{item.demoEligible ? item.billedBottles.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "—"}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(item.totalAmount)}</td></tr>)}</tbody>
+              </table>
+            </div>
           </section>
         )}
 
-        <section className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="grid content-start gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-700">Invoice date<input required type="date" value={form.invoiceDate} onChange={(event) => updateForm("invoiceDate", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" /></label>
-            <label className="text-sm font-semibold text-slate-700">Payment place<input required placeholder="Insert Location" value={form.paymentPlace} onChange={(event) => updateForm("paymentPlace", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" /></label>
-            <label className="text-sm font-semibold text-slate-700">Balance due date<input required={!firstInstallmentPaid} disabled={firstInstallmentPaid} type="date" value={firstInstallmentPaid ? "" : form.balancePaymentDate} onChange={(event) => updateForm("balancePaymentDate", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400" /></label>
-            <label className="text-sm font-semibold text-slate-700">Installment cycle<select required value={paymentCycle} onChange={(event) => { const cycle = event.target.value; setPaymentCycle(cycle); updateForm("paymentIntervalDays", cycle === "custom" ? customInterval : cycle === "" ? "" : Number(cycle)); }} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal"><option value="">Select interval</option><option value="15">Every 15 days</option><option value="30">Every 30 days</option><option value="custom">Custom days</option></select>{paymentCycle === "custom" && <input required type="number" placeholder="Installment cycle of..." min="1" max="365" value={customInterval} onChange={(event) => { setCustomInterval(event.target.value); updateForm("paymentIntervalDays", event.target.value); }} aria-label="Custom installment interval in days" className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />}</label>
-            <label className="text-sm font-semibold text-slate-700">Number of installments<input required type="number" min="1" max="24" value={form.installmentCount} onChange={(event) => updateForm("installmentCount", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" /></label>
-            <label className="flex items-center gap-3 rounded-md border border-slate-200 p-3 text-sm font-semibold text-slate-700"><input type="checkbox" checked={firstInstallmentPaid} onChange={(event) => { const paid = event.target.checked; setFirstInstallmentPaid(paid); if (paid) updateForm("balancePaymentDate", ""); }} className="h-4 w-4 accent-green-700" />First installment paid now</label>
-            <label className="text-sm font-semibold text-slate-700">Discount (%)<input required type="number" min="0" max="100" step="0.01" value={form.discountPercent} onChange={(event) => updateForm("discountPercent", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" /></label>
-            <label className="text-sm font-semibold text-slate-700">GST (%)<input required type="number" min="0" max="100" step="0.01" value={form.gstPercent} onChange={(event) => updateForm("gstPercent", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" /></label>
-            <label className="text-sm font-semibold text-slate-700">Advance (%)<input required type="number" min="0" max="100" step="0.01" value={form.advancePercent} onChange={(event) => updateForm("advancePercent", event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" /></label>
+        <section className="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="border border-slate-300 bg-white">
+            <h2 className="border-b border-slate-300 bg-[#edf4ef] px-5 py-3 text-sm font-bold uppercase tracking-wide text-[#174d35]">4. Invoice Terms</h2>
+            <div className="grid content-start gap-4 p-5 sm:grid-cols-2">
+              <label className="text-sm font-bold text-slate-700">Invoice date<input required type="date" value={form.invoiceDate} onChange={(event) => updateForm("invoiceDate", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2" /></label>
+              <label className="text-sm font-bold text-slate-700">Payment place<input required placeholder="Insert location" value={form.paymentPlace} onChange={(event) => updateForm("paymentPlace", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2" /></label>
+              <label className="text-sm font-bold text-slate-700">Balance due date<input required={!firstInstallmentPaid} disabled={firstInstallmentPaid} type="date" value={firstInstallmentPaid ? "" : form.balancePaymentDate} onChange={(event) => updateForm("balancePaymentDate", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2 disabled:bg-slate-100 disabled:text-slate-400" /></label>
+              <label className="text-sm font-bold text-slate-700">Installment cycle<select required value={paymentCycle} onChange={(event) => { const cycle = event.target.value; setPaymentCycle(cycle); updateForm("paymentIntervalDays", cycle === "custom" ? customInterval : cycle === "" ? "" : Number(cycle)); }} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2"><option value="">Select interval</option><option value="15">Every 15 days</option><option value="30">Every 30 days</option><option value="custom">Custom days</option></select>{paymentCycle === "custom" && <input required type="number" placeholder="Custom interval" min="1" max="365" value={customInterval} onChange={(event) => { setCustomInterval(event.target.value); updateForm("paymentIntervalDays", event.target.value); }} className="mt-2 w-full rounded-none border-slate-400 px-3 py-2" />}</label>
+              <label className="text-sm font-bold text-slate-700">Number of installments<input required type="number" min="1" max="24" value={form.installmentCount} onChange={(event) => updateForm("installmentCount", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2" /></label>
+              <label className="mt-6 flex min-h-[44px] items-center gap-3 border border-slate-300 px-3 text-sm font-bold text-slate-700"><input type="checkbox" checked={firstInstallmentPaid} onChange={(event) => { const paid = event.target.checked; setFirstInstallmentPaid(paid); if (paid) updateForm("balancePaymentDate", ""); }} className="h-4 w-4 rounded-none accent-[#174d35]" />First installment paid now</label>
+              <label className="text-sm font-bold text-slate-700">Discount (%)<input required type="number" min="0" max="100" step="0.01" value={form.discountPercent} onChange={(event) => updateForm("discountPercent", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2 text-right" /></label>
+              <label className="text-sm font-bold text-slate-700">GST (%)<input required type="number" min="0" max="100" step="0.01" value={form.gstPercent} onChange={(event) => updateForm("gstPercent", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2 text-right" /></label>
+              <label className="text-sm font-bold text-slate-700">Advance (%)<input required type="number" min="0" max="100" step="0.01" value={form.advancePercent} onChange={(event) => updateForm("advancePercent", event.target.value)} className="mt-1 w-full rounded-none border-slate-400 px-3 py-2 text-right" /></label>
+            </div>
           </div>
-          <aside className="h-fit rounded-lg border border-green-900/10 bg-green-50 p-5">
-            <h2 className="font-bold text-green-950">Invoice summary</h2>
-            <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between gap-3"><dt>Total acres</dt><dd className="font-semibold">{totalAcres.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</dd></div>
-              <div className="flex justify-between gap-3"><dt>Actual acres</dt><dd className="font-semibold">{actualAcres.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</dd></div>
-              <div className="flex justify-between gap-3"><dt>Total estimated yield</dt><dd className="font-semibold">{totalYieldMt.toLocaleString("en-IN", { maximumFractionDigits: 2 })} MT</dd></div>
-              <div className="flex justify-between gap-3"><dt>Product amount</dt><dd className="font-semibold">{money(subtotal)}</dd></div>
-              <div className="flex justify-between gap-3"><dt>Discount</dt><dd>- {money(discount)}</dd></div>
-              <div className="flex justify-between gap-3"><dt>GST</dt><dd>{money(gst)}</dd></div>
-              <div className="flex justify-between gap-3 border-t border-green-900/15 pt-3 font-bold"><dt>Invoice amount</dt><dd>{money(total)}</dd></div>
-              <div className="flex justify-between gap-3"><dt>Advance</dt><dd>- {money(advance)}</dd></div>
-              <div className="flex justify-between gap-3 font-bold text-green-950"><dt>Balance due</dt><dd>{money(balance)}</dd></div>
-              <div className="flex justify-between gap-3 text-slate-600"><dt>Installment amount</dt><dd>{money(installmentAmount)}</dd></div>
-              {firstInstallmentPaid && <div className="flex justify-between gap-3 font-semibold text-green-800"><dt>First installment paid</dt><dd>- {money(installmentAmount)}</dd></div>}
+          <aside className="h-fit border border-slate-300 bg-white">
+            <h2 className="border-b border-slate-300 bg-[#174d35] px-5 py-3 text-sm font-bold uppercase tracking-wide text-white">5. Invoice Summary</h2>
+            <dl className="divide-y divide-slate-200 text-sm">
+              <div className="flex justify-between px-5 py-2.5"><dt>Total acres</dt><dd className="font-bold tabular-nums">{totalAcres.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</dd></div>
+              <div className="flex justify-between px-5 py-2.5"><dt>Actual acres</dt><dd className="font-bold tabular-nums">{actualAcres.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</dd></div>
+              <div className="flex justify-between px-5 py-2.5"><dt>Estimated yield</dt><dd className="font-bold tabular-nums">{totalYieldMt.toLocaleString("en-IN", { maximumFractionDigits: 2 })} MT</dd></div>
+              <div className="flex justify-between px-5 py-2.5"><dt>Product amount</dt><dd className="font-bold tabular-nums">{money(subtotal)}</dd></div>
+              <div className="flex justify-between px-5 py-2.5"><dt>Discount</dt><dd className="tabular-nums">- {money(discount)}</dd></div>
+              <div className="flex justify-between px-5 py-2.5"><dt>GST</dt><dd className="tabular-nums">{money(gst)}</dd></div>
+              <div className="flex justify-between border-t-2 border-[#174d35] bg-[#edf4ef] px-5 py-3 text-base font-bold"><dt>Invoice amount</dt><dd className="tabular-nums">{money(total)}</dd></div>
+              <div className="flex justify-between px-5 py-2.5"><dt>Advance</dt><dd className="tabular-nums">- {money(advance)}</dd></div>
+              <div className="flex justify-between bg-[#e7efe9] px-5 py-3 font-bold text-[#174d35]"><dt>Balance due</dt><dd className="tabular-nums">{money(balance)}</dd></div>
+              <div className="flex justify-between px-5 py-2.5 text-slate-600"><dt>Installment amount</dt><dd className="tabular-nums">{money(installmentAmount)}</dd></div>
+              {firstInstallmentPaid && <div className="flex justify-between px-5 py-2.5 font-bold"><dt>First installment paid</dt><dd className="tabular-nums">- {money(installmentAmount)}</dd></div>}
             </dl>
-            <button type="submit" disabled={saving || loadingBills || selectedIds.length === 0} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-800 px-4 py-3 font-bold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-50"><FilePlus2 size={18} /> {saving ? "Creating invoice…" : "Generate combined invoice"}</button>
+            <div className="p-4"><button type="submit" disabled={saving || loadingBills || selectedIds.length === 0} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none bg-[#174d35] px-4 py-3 font-bold text-white hover:bg-[#113a29] disabled:cursor-not-allowed disabled:opacity-50"><FilePlus2 size={18} /> {saving ? "Creating invoice…" : "Generate combined invoice"}</button></div>
           </aside>
         </section>
       </form>

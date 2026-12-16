@@ -62,6 +62,10 @@ function ProformaInvoice() {
   const totals = invoice.totals || {};
   const combinedInvoice = invoice.plots?.length > 0;
 
+  if (combinedInvoice) {
+    return <CombinedCorporateInvoice invoice={invoice} farmer={farmer} totals={totals} />;
+  }
+
   return (
     <main className="min-h-screen bg-gray-100 p-4 sm:p-8 print:min-h-0 print:bg-white print:p-0">
       <style>{`@media print { @page { size: A4; margin: 10mm 3.5mm 3.5mm; } }`}</style>
@@ -101,6 +105,10 @@ function ProformaInvoice() {
               <div className="mt-3 grid gap-1 text-sm text-gray-700">
                 {farmer.number && <p><span className="font-semibold">Mobile:</span> {farmer.number}</p>}
                 {farmer.email && <p className="break-all"><span className="font-semibold">Email:</span> {farmer.email}</p>}
+                {farmer.aadhaarCardNumber && <p><span className="font-semibold">Aadhaar:</span> {farmer.aadhaarCardNumber}</p>}
+                {farmer.additionalContactNumber && <p><span className="font-semibold">Additional contact:</span> {farmer.additionalContactNumber}{farmer.additionalContactRelation ? ` (${farmer.additionalContactRelation})` : ""}</p>}
+                {farmer.pincode && <p><span className="font-semibold">PIN code:</span> {farmer.pincode}</p>}
+                {farmer.panNumber && <p><span className="font-semibold">PAN:</span> {farmer.panNumber}</p>}
               </div>
             </div>
             <dl className="grid grid-cols-2 content-start gap-x-3 gap-y-2 rounded border border-gray-300 p-4 text-sm">
@@ -196,29 +204,6 @@ function ProformaInvoice() {
 
           {combinedInvoice && (
             <section className="mb-6">
-              <h2 className="mb-2 font-bold text-green-900">Plot-wise Estimate</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-green-800 text-white">
-                      <th className="border p-2 text-left">Plot / Crop</th>
-                      <th className="border p-2">Actual acres</th>
-                      <th className="border p-2">Estimated yield</th>
-                      <th className="border p-2">Plot-wise amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoice.plots.map((plot) => (
-                      <tr key={plot.quotationId}>
-                        <td className="max-w-[260px] whitespace-normal break-words border p-2">{plot.cropName}</td>
-                        <td className="border p-2 text-center">{plot.acres}</td>
-                        <td className="border p-2 text-center">{plot.estimatedYield} {plot.yieldUnit}</td>
-                        <td className="border p-2 text-right">{money((plot.items || []).reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
 
               {invoice.productSummary?.length > 0 && (
                 <div className="mt-4 overflow-x-auto">
@@ -282,6 +267,29 @@ function ProformaInvoice() {
                     </div>
                   </div>
                 ))}
+              </div>
+              <h2 className="mb-2 font-bold text-green-900 mt-6">Plot-wise Estimate</h2>
+              <div className="overflow-x-auto ">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-green-800 text-white">
+                      <th className="border p-2 text-left">Plot / Crop</th>
+                      <th className="border p-2">Actual acres</th>
+                      <th className="border p-2">Estimated yield</th>
+                      <th className="border p-2">Plot-wise amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoice.plots.map((plot) => (
+                      <tr key={plot.quotationId}>
+                        <td className="max-w-[260px] whitespace-normal break-words border p-2">{plot.cropName}</td>
+                        <td className="border p-2 text-center">{plot.acres}</td>
+                        <td className="border p-2 text-center">{plot.estimatedYield} {plot.yieldUnit}</td>
+                        <td className="border p-2 text-right">{money((plot.items || []).reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </section>
           )}
@@ -384,6 +392,207 @@ function ProformaInvoice() {
           </footer>
         </article>
       </div>
+    </main>
+  );
+}
+
+function CombinedCorporateInvoice({ invoice, farmer, totals }) {
+  const plots = invoice.plots || [];
+  const productSummary = invoice.productSummary || [];
+
+  return (
+    <main className="corporate-invoice-screen">
+      <style>{`
+        .corporate-invoice-screen {
+          min-height: 100vh;
+          background: #eef1ee;
+          padding: 24px 12px;
+          color: #1f2933;
+          font-family: "Noto Sans Devanagari", "Mangal", "Arial Unicode MS", "Segoe UI", sans-serif;
+        }
+        .corporate-ledger {
+          width: min(210mm, 100%);
+          min-height: 297mm;
+          margin: 0 auto;
+          background: #fff;
+          border: 1px solid #9ca9a1;
+          padding: 12mm 10mm;
+          box-sizing: border-box;
+          box-shadow: 0 8px 30px rgba(20, 83, 45, 0.12);
+        }
+        .ledger-actions { width: min(210mm, 100%); margin: 0 auto 12px; text-align: right; }
+        .ledger-actions button { border: 1px solid #174d35; background: #fff; color: #174d35; padding: 9px 18px; font-weight: 700; cursor: pointer; }
+        .ledger-header { display: grid; grid-template-columns: 84px 1fr 190px; gap: 14px; align-items: center; border-bottom: 2px solid #174d35; padding-bottom: 10px; }
+        .ledger-header img { width: 72px; height: 72px; object-fit: contain; }
+        .ledger-company h1 { margin: 0; color: #174d35; font-size: 20px; line-height: 1.25; }
+        .ledger-company p { margin: 3px 0 0; color: #4b5563; font-size: 12px; }
+        .ledger-title { border-left: 1px solid #cbd5ce; padding-left: 14px; text-align: right; }
+        .ledger-title h2 { margin: 0; color: #174d35; font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; }
+        .ledger-title p { margin: 5px 0 0; font-size: 12px; }
+        .ledger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+        .ledger-box { border: 1px solid #cbd5ce; break-inside: avoid; }
+        .ledger-box h3, .ledger-section-title { margin: 0; background: #edf4ef; border-bottom: 1px solid #cbd5ce; color: #174d35; font-size: 12px; padding: 7px 9px; text-transform: uppercase; letter-spacing: 0.06em; }
+        .ledger-box-body { padding: 8px 9px; font-size: 12px; line-height: 1.55; }
+        .ledger-box-body p { margin: 0 0 2px; }
+        .ledger-meta { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .ledger-meta td { border-bottom: 1px solid #edf0ed; padding: 5px 8px; }
+        .ledger-meta td:first-child { width: 48%; color: #647067; }
+        .ledger-meta td:last-child { text-align: right; font-weight: 700; }
+        .ledger-section { margin-top: 12px; break-inside: avoid; }
+        .ledger-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+        .ledger-table thead { display: table-header-group; }
+        .ledger-table tr { break-inside: avoid; page-break-inside: avoid; }
+        .ledger-table th { background: #edf4ef; color: #174d35; border: 1px solid #cbd5ce; padding: 7px 6px; font-weight: 800; line-height: 1.35; }
+        .ledger-table td { border: 1px solid #d8ded9; padding: 7px 6px; vertical-align: middle; line-height: 1.45; overflow-wrap: anywhere; word-break: normal; }
+        .ledger-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .ledger-table .center { text-align: center; }
+        .ledger-summary-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-top: 12px; align-items: start; }
+        .ledger-bank td { font-size: 12px; }
+        .ledger-total { background: #edf4ef; color: #174d35; font-weight: 800; }
+        .ledger-due { background: #dde9e1; color: #174d35; font-weight: 800; }
+        .ledger-footer { margin-top: 14px; border-top: 1px solid #174d35; padding-top: 7px; display: flex; justify-content: space-between; font-size: 10px; color: #647067; }
+        .ledger-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 54px; padding-top: 8px; font-size: 12px; }
+        .ledger-signatures div { border-top: 1px solid #9ca9a1; padding-top: 5px; text-align: center; }
+        @media print {
+          @page { size: A4 portrait; margin: 8mm 7mm; }
+          html, body { background: #fff !important; }
+          .corporate-invoice-screen { min-height: 0; background: #fff; padding: 0; }
+          .ledger-actions { display: none; }
+          .corporate-ledger { width: 196mm; min-height: 281mm; border: 1px solid #9ca9a1; box-shadow: none; padding: 8mm 7mm; }
+          .ledger-table { font-size: 12px; }
+          .ledger-table thead { display: table-header-group; }
+          .ledger-table tr, .ledger-box, .ledger-summary-grid { break-inside: avoid; page-break-inside: avoid; }
+          .ledger-section { break-inside: auto; }
+        }
+      `}</style>
+
+      <div className="ledger-actions print:hidden"><button type="button" onClick={() => window.print()}>Print / Save as PDF</button></div>
+      <article className="corporate-ledger">
+        <header className="ledger-header">
+          <img src={logo} alt="Parnanetra logo" />
+          <div className="ledger-company">
+            <h1>{company.name}</h1>
+            <p>{company.address}</p>
+            <p>{company.phone} · {company.email}</p>
+            <p>{company.website}</p>
+          </div>
+          <div className="ledger-title">
+            <h2>Proforma</h2>
+            <p>Combined Invoice</p>
+            <p>{invoiceDate(invoice.invoiceDate)}</p>
+          </div>
+        </header>
+
+        <div className="ledger-grid">
+          <section className="ledger-box">
+            <h3>Bill To / Farmer Details</h3>
+            <div className="ledger-box-body">
+              <p><strong>{farmer.name || "-"}</strong></p>
+              <p>{[farmer.place, farmer.tahsil, farmer.district, farmer.state, farmer.pincode].filter(Boolean).join(", ") || "-"}</p>
+              <p>Mobile: {farmer.number || "-"}</p>
+              {farmer.additionalContactNumber && <p>Additional: {farmer.additionalContactNumber}{farmer.additionalContactRelation ? ` (${farmer.additionalContactRelation})` : ""}</p>}
+              {farmer.aadhaarCardNumber && <p>Aadhaar: {farmer.aadhaarCardNumber}</p>}
+              {farmer.panNumber && <p>PAN: {farmer.panNumber}</p>}
+              {farmer.email && <p>Email: {farmer.email}</p>}
+            </div>
+          </section>
+          <section className="ledger-box">
+            <h3>Invoice Information</h3>
+            <table className="ledger-meta">
+              <tbody>
+                <tr><td>Payment Place</td><td>{invoice.paymentPlace || "-"}</td></tr>
+                <tr><td>Selected Plots</td><td>{plots.length}</td></tr>
+                <tr><td>Total / Actual Acres</td><td>{invoice.totalAcres ?? invoice.acres} / {invoice.acres} acre(s)</td></tr>
+                <tr><td>Estimated Yield</td><td>{invoice.estimatedYield || 0} MT</td></tr>
+                <tr><td>HSN Code</td><td>{bankDetails.hsn}</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        {productSummary.length > 0 && (
+          <section className="ledger-section">
+            <h3 className="ledger-section-title">Product Billing Summary</h3>
+            <table className="ledger-table">
+              <thead><tr><th style={{ width: "34%", textAlign: "left" }}>Product</th><th style={{ width: "12%" }}>Rate</th><th style={{ width: "13%" }}>Total bottles</th><th style={{ width: "13%" }}>Demo</th><th style={{ width: "13%" }}>Billed bottles</th><th style={{ width: "15%" }}>Amount</th></tr></thead>
+              <tbody>{productSummary.map((item, index) => (
+                <tr key={`${item.name}-${index}`}><td>{item.name}</td><td className="num">{Number(item.rate || 0).toLocaleString("en-IN")}</td><td className="num">{item.unit === "bottles" ? Number(item.requiredBottles || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "-"}</td><td className="num">{item.unit === "bottles" ? Number(item.demoMaterial || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "-"}</td><td className="num">{item.unit === "bottles" ? Number(item.billedBottles || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "-"}</td><td className="num">{money(item.totalAmount)}</td></tr>
+              ))}</tbody>
+            </table>
+          </section>
+        )}
+
+        {plots.length > 0 && (
+          <section className="ledger-section">
+            <h3 className="ledger-section-title">Plot-wise Quantity and Crop Estimate</h3>
+            <table className="ledger-table">
+              <thead><tr><th style={{ width: "40%", textAlign: "left" }}>Plot / Crop</th><th style={{ width: "18%" }}>Actual Acres</th><th style={{ width: "20%" }}>Estimated Yield</th><th style={{ width: "22%" }}>Plot Amount</th></tr></thead>
+              <tbody>{plots.map((plot) => (
+                <tr key={plot.quotationId}><td>{plot.cropName}</td><td className="num">{plot.acres}</td><td className="num">{plot.estimatedYield} {plot.yieldUnit}</td><td className="num">{money((plot.items || []).reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0))}</td></tr>
+              ))}</tbody>
+            </table>
+          </section>
+        )}
+
+        {plots.length > 0 && (
+          <section className="ledger-section">
+            <h3 className="ledger-section-title">Crop-wise Product Details</h3>
+            {plots.map((plot) => (
+              <div key={`${plot.quotationId}-ledger-products`} style={{ marginTop: "6px", breakInside: "avoid" }}>
+                <table className="ledger-table">
+                  <thead><tr><th style={{ width: "34%", textAlign: "left" }}>{plot.cropName} - Product</th><th style={{ width: "14%" }}>Required</th><th style={{ width: "12%" }}>Demo</th><th style={{ width: "14%" }}>Billed Qty</th><th style={{ width: "10%" }}>Rate</th><th style={{ width: "16%" }}>Amount</th></tr></thead>
+                  <tbody>{(plot.items || []).map((item, index) => (
+                    <tr key={`${plot.quotationId}-${item.name}-${index}`}><td>{item.name}</td><td className="num">{item.quantity} {item.unit}</td><td className="num">{item.demoQuantity || 0} {item.unit}</td><td className="num">{item.billedQuantity ?? item.quantity} {item.unit}</td><td className="num">{Number(item.rate || 0).toLocaleString("en-IN")}</td><td className="num">{money(item.totalAmount)}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <div className="ledger-summary-grid">
+          <section className="ledger-box">
+            <h3>Invoice Summary / GST / Payment</h3>
+            <table className="ledger-meta">
+              <tbody>
+                <tr><td>Subtotal</td><td>{money(totals.subtotal)}</td></tr>
+                <tr><td>Discount ({invoice.discountPercent || 0}%)</td><td>- {money(totals.discountAmount)}</td></tr>
+                <tr><td>Taxable Amount</td><td>{money(totals.taxableAmount)}</td></tr>
+                <tr><td>GST ({invoice.gstPercent || 0}%)</td><td>{money(totals.gstAmount)}</td></tr>
+                <tr className="ledger-total"><td>Invoice Total</td><td>{money(totals.grandTotal)}</td></tr>
+                <tr><td>Advance ({invoice.advancePercent || 0}%)</td><td>- {money(totals.advanceAmount)}</td></tr>
+                <tr className="ledger-due"><td>Balance Due</td><td>{money(totals.balanceDue)}</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section className="ledger-box ledger-bank">
+            <h3>Bank Details</h3>
+            <table className="ledger-meta"><tbody>
+              <tr><td>Account Name</td><td>{bankDetails.accountName}</td></tr>
+              <tr><td>Bank</td><td>{bankDetails.bankName}</td></tr>
+              <tr><td>Account No.</td><td>{bankDetails.accountNumber}</td></tr>
+              <tr><td>IFSC</td><td>{bankDetails.ifsc}</td></tr>
+              <tr><td>GSTN</td><td>{bankDetails.gstn}</td></tr>
+              <tr><td>HSN</td><td>{bankDetails.hsn}</td></tr>
+              <tr><td>Cost / Acre</td><td>{money(invoice.perAcreCost)}</td></tr>
+              <tr><td>Cost / Metric Ton</td><td>{money(invoice.perMetricTonneCost)}</td></tr>
+            </tbody></table>
+          </section>
+        </div>
+
+        {invoice.installments?.length > 0 && (
+          <section className="ledger-section">
+            <h3 className="ledger-section-title">Balance Payment Schedule</h3>
+            <p style={{ margin: "5px 0", fontSize: "12px", color: "#647067" }}>Every {invoice.paymentIntervalDays} days · {invoice.installmentCount} installment(s){invoice.firstInstallmentPaid ? " · First installment paid" : ""}</p>
+            <table className="ledger-table"><thead><tr><th style={{ width: "18%", textAlign: "left" }}>Installment</th><th style={{ width: "32%" }}>Due Date</th><th style={{ width: "28%" }}>Amount</th><th style={{ width: "22%" }}>Status</th></tr></thead><tbody>
+              {invoice.installments.map((installment) => <tr key={installment.installmentNumber}><td>{installment.installmentNumber}</td><td className="center">{invoiceDate(installment.paidDate || installment.dueDate)}</td><td className="num">{money(installment.amount)}</td><td className="center">{installment.paid ? "Paid" : "Pending"}</td></tr>)}
+            </tbody></table>
+          </section>
+        )}
+
+        <div className="ledger-signatures"><div>Authorised Signatory</div><div>Receiver / Farmer Signature</div></div>
+        <footer className="ledger-footer"><span>{company.address}</span><span>{company.email} · {company.phone}</span></footer>
+      </article>
     </main>
   );
 }

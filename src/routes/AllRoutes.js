@@ -18,6 +18,8 @@ import ScheduleBillView from "../components/ScheduleBilView.js";
 import ScheduleView from "../pages/ScheduleView.js";
 import CropList from "../pages/CropList.js";
 import FarmerMaster from "../pages/FarmerMaster.jsx";
+import RelationMaster from "../pages/RelationMaster.jsx";
+import MastersDashboard from "../pages/MastersDashboard.jsx";
 import BillsPage from "../pages/BillsPage.js";
 import GalleryPage from "../pages/GalleryPage.js";
 import ProtectedRoute from "./ProtectedRoute.jsx";
@@ -114,6 +116,8 @@ const AllRoutes = () => {
           </ProtectedRoute>
         }
       />
+      <Route path="/masters/relations" element={<ProtectedRoute roles={["admin"]}><RelationMaster /></ProtectedRoute>} />
+      <Route path="/masters" element={<ProtectedRoute roles={["admin"]}><MastersDashboard /></ProtectedRoute>} />
       <Route
         path="/products"
         element={

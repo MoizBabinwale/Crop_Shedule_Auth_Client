@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, LayoutDashboard, LogIn, LogOut, Mail, Menu, User, X } from "lucide-react";
+import { Bell, ChevronDown, LayoutDashboard, LayoutGrid, LogIn, LogOut, Mail, Menu, User, X } from "lucide-react";
 import logo from "../assets/logo.jpg";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
@@ -16,12 +16,18 @@ const Navbar = () => {
   const navLinks = [
     { to: "/", label: "Home", visible: true },
     { to: "/about", label: "About", visible: true },
-    { to: "/products", label: "Products", visible: auth?.user && auth.user?.role !== "user" },
     {
-      to: "/farmers",
-      label: "Farmer ID Master",
-      visible: auth?.user?.role === "admin" || (auth?.user?.role === "subadmin" && auth.user?.canManageFarmers),
+      to: "/croplists",
+      label: "Schedule Master",
+      visible: auth?.user?.role === "admin" || auth?.user?.canCreateCrop || auth?.user?.canSeeSchedule || auth?.user?.canEditSchedule || auth?.user?.canRemoveSchedule,
     },
+    // { to: "/products", label: "Products", visible: auth?.user && auth.user?.role !== "user" },
+    // {
+    //   to: "/farmers",
+    //   label: "Farmer ID Master",
+    //   visible: auth?.user?.role === "admin" || (auth?.user?.role === "subadmin" && auth.user?.canManageFarmers),
+    // },
+    // { to: "/masters", label: "Masters", visible: auth?.user?.role === "admin" },
     {
       to: "/quotation/master",
       label: auth?.user?.role === "user" ? "Quotations" : "Quotation Master",
@@ -104,6 +110,7 @@ const Navbar = () => {
                     <button onClick={goToDashboard} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-green-50">
                       <LayoutDashboard size={17} /> Dashboard
                     </button>
+                    {auth.user?.role === "admin" && <Link to="/masters" onClick={() => setProfileOpen(false)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-green-50"><LayoutGrid size={17} /> Masters</Link>}
                     <Link to="/contact" onClick={() => setProfileOpen(false)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-green-50">
                       <Mail size={17} /> Contact
                     </Link>
@@ -162,6 +169,7 @@ const Navbar = () => {
                 <Link to="/contact" onClick={() => setMenuOpen(false)} className="btn-secondary">
                   <Mail size={17} /> Contact
                 </Link>
+                {auth.user?.role === "admin" && <Link to="/masters" onClick={() => setMenuOpen(false)} className="btn-secondary"><LayoutGrid size={17} /> Masters</Link>}
                 <button onClick={logout} className="rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white">
                   Logout
                 </button>

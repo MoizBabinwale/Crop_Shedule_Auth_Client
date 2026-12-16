@@ -32,6 +32,14 @@ export const addFarmer = async (data) => (await farmerRequest("post", "", data))
 export const updateFarmer = async (id, data) => (await farmerRequest("put", `/${id}`, data)).data;
 export const deleteFarmer = async (id) => (await farmerRequest("delete", `/${id}`)).data;
 
+const relationRequest = (method, path = "", data) => {
+  const token = sessionStorage.getItem("token");
+  return axios({ method, url: `${BASE_URL}/relations${path}`, data, headers: { Authorization: `Bearer ${token}` } });
+};
+export const getRelations = async () => (await relationRequest("get")).data;
+export const addRelation = async (name) => (await relationRequest("post", "", { name })).data;
+export const deleteRelation = async (id) => (await relationRequest("delete", `/${id}`)).data;
+
 // Function to get crop by ID
 export const getCropById = async (cropId) => {
   try {

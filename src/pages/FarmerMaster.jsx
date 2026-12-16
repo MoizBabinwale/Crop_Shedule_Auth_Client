@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "react-toastify";
-import { addFarmer, deleteFarmer, getFarmers, updateFarmer } from "../api/api";
+import { addFarmer, deleteFarmer, getFarmers, getRelations, updateFarmer } from "../api/api";
 import Loading from "../components/Loading";
 
 const emptyFarmer = {
@@ -12,6 +12,11 @@ const emptyFarmer = {
   tahsil: "",
   district: "",
   state: "",
+  aadhaarCardNumber: "",
+  additionalContactNumber: "",
+  additionalContactRelation: "",
+  pincode: "",
+  panNumber: "",
 };
 
 const FarmerMaster = () => {
@@ -25,6 +30,7 @@ const FarmerMaster = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyFarmer);
+  const [relations, setRelations] = useState([]);
 
   const loadFarmers = useCallback(async () => {
     try {
@@ -45,6 +51,10 @@ const FarmerMaster = () => {
     return () => window.clearTimeout(timeout);
   }, [loadFarmers]);
 
+  useEffect(() => {
+    getRelations().then(setRelations).catch((error) => toast.error(error.response?.data?.message || "Could not load relation options"));
+  }, []);
+
   const openNewFarmer = () => {
     setEditingId(null);
     setForm(emptyFarmer);
@@ -61,6 +71,11 @@ const FarmerMaster = () => {
       tahsil: farmer.tahsil || "",
       district: farmer.district || "",
       state: farmer.state || "",
+      aadhaarCardNumber: farmer.aadhaarCardNumber || "",
+      additionalContactNumber: farmer.additionalContactNumber || "",
+      additionalContactRelation: farmer.additionalContactRelation || "",
+      pincode: farmer.pincode || "",
+      panNumber: farmer.panNumber || "",
     });
     setModalOpen(true);
   };
@@ -97,7 +112,7 @@ const FarmerMaster = () => {
   };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-bold text-green-700">शेतकरी नोंदी / FARMER RECORDS</p>
@@ -128,9 +143,9 @@ const FarmerMaster = () => {
       {loading ? (
         <Loading />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <table className="w-full table-fixed break-words border-collapse text-left text-xs sm:text-sm">
+            <thead className="break-words bg-slate-50 text-[10px] uppercase text-slate-600 sm:text-xs">
               <tr>
                 <th className="px-4 py-3">शेतकरी नाव</th>
                 <th className="px-4 py-3">मोबाईल नंबर</th>
@@ -139,6 +154,11 @@ const FarmerMaster = () => {
                 <th className="px-4 py-3">तालुका</th>
                 <th className="px-4 py-3">जिल्हा</th>
                 <th className="px-4 py-3">राज्य</th>
+                <th className="px-4 py-3">PIN code</th>
+                <th className="px-4 py-3">Aadhaar</th>
+                <th className="px-4 py-3">Additional contact</th>
+                <th className="px-4 py-3">Relation</th>
+                <th className="px-4 py-3">PAN</th>
                 {/* <th className="px-4 py-3">Farmer ID</th> */}
                 <th className="px-4 py-3">Created By</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -148,12 +168,21 @@ const FarmerMaster = () => {
               {farmers.map((farmer) => (
                 <tr key={farmer._id} className="align-top hover:bg-green-50/40">
                   <td className="px-4 py-3 font-semibold text-slate-900">{farmer.name}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{farmer.number}</td>
+                  <td className="break-all px-2 py-3 sm:px-3">{farmer.number}</td>
                   <td className="px-4 py-3">{farmer.email || "—"}</td>
                   <td className="px-4 py-3">{farmer.village || "—"}</td>
                   <td className="px-4 py-3">{farmer.tahsil || "—"}</td>
                   <td className="px-4 py-3">{farmer.district || "—"}</td>
                   <td className="px-4 py-3">{farmer.state || "—"}</td>
+                  {/* <td className="break-all px-2 py-3 sm:px-3">{farmer.aadhaarCardNumber || "—"}</td> */}
+                  {/* <td className="break-all px-2 py-3 sm:px-3">{farmer.additionalContactNumber || "—"}</td> */}
+                  {/* <td className="px-4 py-3">{farmer.additionalContactRelation || "—"}</td> */}
+                  <td className="px-4 py-3">{farmer.pincode || "—"}</td>
+                  {/* <td className="px-4 py-3">{farmer.panNumber || "—"}</td> */}
+                  <td className="break-all px-2 py-3 sm:px-3">{farmer.aadhaarCardNumber || "-"}</td>
+                  <td className="break-all px-2 py-3 sm:px-3">{farmer.additionalContactNumber || "-"}</td>
+                  <td className="px-2 py-3 sm:px-3">{farmer.additionalContactRelation || "-"}</td>
+                  <td className="px-2 py-3 sm:px-3">{farmer.panNumber || "-"}</td>
                   {/* <td className="max-w-[180px] break-all px-4 py-3 font-mono text-xs text-slate-600">{farmer._id}</td> */}
                   <td className="max-w-[180px] break-all px-4 py-3 text-xs text-slate-600">{farmer.createdByName || farmer.createdBy?.name || "—"}</td>
                   <td className="px-4 py-3">
@@ -170,7 +199,7 @@ const FarmerMaster = () => {
               ))}
               {farmers.length === 0 && (
                 <tr>
-                  <td colSpan="10" className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan="14" className="px-4 py-12 text-center text-slate-500">
                     {search ? "No matching farmers" : "No farmer records yet"}
                   </td>
                 </tr>
@@ -201,10 +230,10 @@ const FarmerMaster = () => {
             </div>
             <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-700">शेतकरी नाव / Farmer name
-                <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+                <span className="text-red-600">*</span><input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <label className="text-sm font-semibold text-slate-700">मोबाईल नंबर / Mobile number
-                <input required type="tel" inputMode="numeric" pattern="[0-9+() -]{10,16}" value={form.number} onChange={(event) => setForm({ ...form, number: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+                <span className="text-red-600">*</span><input required type="tel" inputMode="numeric" pattern="[0-9+() -]{10,16}" value={form.number} onChange={(event) => setForm({ ...form, number: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <label className="text-sm font-semibold text-slate-700">ईमेल / Email
                 <input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
@@ -220,6 +249,21 @@ const FarmerMaster = () => {
               </label>
               <label className="text-sm font-semibold text-slate-700">राज्य / State
                 <input value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">Aadhaar card number (optional)
+                <input value={form.aadhaarCardNumber} onChange={(event) => setForm({ ...form, aadhaarCardNumber: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">Additional contact number (optional)
+                <input type="tel" inputMode="numeric" value={form.additionalContactNumber} onChange={(event) => setForm({ ...form, additionalContactNumber: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">Relation with additional contact
+                <select value={form.additionalContactRelation} onChange={(event) => setForm({ ...form, additionalContactRelation: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-normal"><option value="">Select relation</option>{relations.map((relation) => <option key={relation._id} value={relation.name}>{relation.name}</option>)}</select>
+              </label>
+              <label className="text-sm font-semibold text-slate-700">PIN code <span className="text-red-600">*</span>
+                <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={form.pincode} onChange={(event) => setForm({ ...form, pincode: event.target.value.replace(/\D/g, "").slice(0, 6) })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">PAN (optional)
+                <input value={form.panNumber} onChange={(event) => setForm({ ...form, panNumber: event.target.value.toUpperCase() })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
