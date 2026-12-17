@@ -4,11 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { deleteProformaInvoice, getCombinedProformaInvoices } from "../api/api";
 import Loading from "../components/Loading";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { useAuth } from "../context/AuthContext";
 
 const money = (value) => `₹${(Number(value) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function CombinedProformaDashboard() {
   const navigate = useNavigate();
+  const { auth } = useAuth();
+  const canCreateProforma = auth.user?.role === "admin" || !!auth.user?.canCreateQuotation;
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -16,6 +20,7 @@ export default function CombinedProformaDashboard() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [deletingId, setDeletingId] = useState("");
+  const [invoiceToDelete, setInvoiceToDelete] = useState(null);
 
   const loadInvoices = useCallback(async () => {
     setLoading(true);
@@ -36,8 +41,12 @@ export default function CombinedProformaDashboard() {
     return () => window.clearTimeout(timeout);
   }, [loadInvoices]);
 
-  const handleDelete = async (invoice) => {
-    if (!window.confirm(`Delete proforma invoice ${String(invoice._id).slice(-8).toUpperCase()}? This cannot be undone.`)) return;
+  const handleDelete = (invoice) => setInvoiceToDelete(invoice);
+
+  const confirmDelete = async () => {
+    const invoice = invoiceToDelete;
+    if (!invoice) return;
+    setInvoiceToDelete(null);
     setDeletingId(invoice._id);
     try {
       await deleteProformaInvoice(invoice._id);
@@ -58,9 +67,11 @@ export default function CombinedProformaDashboard() {
           <p className="text-sm font-bold text-green-700">Billing dashboard</p>
           <h1 className="mt-1 text-3xl font-black text-slate-950">Proforma Invoices</h1>
         </div>
-        <button type="button" onClick={() => navigate("/proforma-invoice/create")} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-900">
-          <FilePlus2 size={18} /> Create invoice
-        </button>
+        {canCreateProforma && (
+          <button type="button" onClick={() => navigate("/proforma-invoice/create")} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-900">
+            <FilePlus2 size={18} /> Create invoice
+          </button>
+        )}
       </div>
 
       <section className="mb-5 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -89,7 +100,7 @@ export default function CombinedProformaDashboard() {
             <tbody className="divide-y divide-slate-100">
               {invoices.map((invoice) => (
                 <tr key={invoice._id}>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{String(invoice._id).slice(-8).toUpperCase()}</td>
+                  <td className="px-4 py-3 font-semibold text-slate-900">{invoice.invoiceNumber || String(invoice._id).slice(-8).toUpperCase()}</td>
                   <td className="px-4 py-3"><p className="font-medium">{invoice.farmerInfo?.name || "-"}</p><p className="text-xs text-slate-500">{invoice.farmerInfo?.number || ""}</p></td>
                   <td className="px-4 py-3">{invoice.plots?.length || (invoice.plotName ? 1 : "—")}</td>
                   <td className="px-4 py-3">{invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString("en-GB") : "-"}</td>
@@ -98,9 +109,11 @@ export default function CombinedProformaDashboard() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-3">
                       <button type="button" onClick={() => navigate(`/proforma-invoice/${invoice._id}`)} className="font-bold text-green-700 hover:text-green-900">View</button>
-                      <button type="button" disabled={deletingId === invoice._id} onClick={() => handleDelete(invoice)} className="inline-flex items-center gap-1 font-bold text-red-600 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Delete invoice ${invoice._id}`}>
-                        <Trash2 size={15} /> {deletingId === invoice._id ? "Deleting…" : "Delete"}
-                      </button>
+                      {canCreateProforma && (
+                        <button type="button" disabled={deletingId === invoice._id} onClick={() => handleDelete(invoice)} className="inline-flex items-center gap-1 font-bold text-red-600 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Delete invoice ${invoice._id}`}>
+                          <Trash2 size={15} /> {deletingId === invoice._id ? "Deleting…" : "Delete"}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -118,6 +131,16 @@ export default function CombinedProformaDashboard() {
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className="rounded-md border px-3 py-2 disabled:opacity-40">Next</button>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={!!invoiceToDelete}
+        title="Delete Proforma Invoice"
+        message={`Do you really want to delete invoice "${invoiceToDelete?.invoiceNumber || String(invoiceToDelete?._id || "").slice(-8).toUpperCase()}"?`}
+        confirmText="Yes, Delete"
+        cancelText="Cancel"
+        onConfirm={confirmDelete}
+        onCancel={() => setInvoiceToDelete(null)}
+      />
     </main>
   );
 }

@@ -17,11 +17,22 @@ const bankDetails = {
   accountNumber: "048010200006064",
   ifsc: "UTIB0000048",
   gstn: "27AAFFP3252N2ZW",
-  hsn: "31010099",
+  hsn:"31010099"
 };
 
 const money = (amount) => `₹${(Number(amount) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const invoiceDate = (date) => new Date(date).toLocaleDateString("en-GB");
+const getPlotTotals = (items = []) => items.reduce((totals, item) => ({
+  required: totals.required + (Number(item.quantity) || 0),
+  demo: totals.demo + (Number(item.demoQuantity) || 0),
+  billed: totals.billed + (Number(item.billedQuantity ?? item.quantity) || 0),
+  amount: totals.amount + (Number(item.totalAmount) || 0),
+}), { required: 0, demo: 0, billed: 0, amount: 0 });
+// const getInvoiceNumber = (invoice) => String(invoice._id || "").slice(-8).toUpperCase();
+const additionalContactDetails = (farmer) => {
+  const details = [farmer.additionalContactRelation, farmer.additionalContactName].filter(Boolean).join(": ");
+  return details ? ` (${details})` : "";
+};
 
 function ProformaInvoice() {
   const { invoiceId } = useParams();
@@ -94,6 +105,10 @@ function ProformaInvoice() {
             <p className="text-xl font-bold uppercase tracking-wide text-green-800">Proforma Invoice</p>
           </header>
 
+          <div className="mt-4 rounded border border-green-800 bg-green-50 px-4 py-3 text-right text-lg font-bold text-green-900">
+            Proforma Invoice No: {invoice.invoiceNumber}
+          </div>
+
           <section className="my-6 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
             <div className="rounded border border-gray-300 p-4">
               <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2">
@@ -106,7 +121,7 @@ function ProformaInvoice() {
                 {farmer.number && <p><span className="font-semibold">Mobile:</span> {farmer.number}</p>}
                 {farmer.email && <p className="break-all"><span className="font-semibold">Email:</span> {farmer.email}</p>}
                 {farmer.aadhaarCardNumber && <p><span className="font-semibold">Aadhaar:</span> {farmer.aadhaarCardNumber}</p>}
-                {farmer.additionalContactNumber && <p><span className="font-semibold">Additional contact:</span> {farmer.additionalContactNumber}{farmer.additionalContactRelation ? ` (${farmer.additionalContactRelation})` : ""}</p>}
+                {farmer.additionalContactNumber && <p><span className="font-semibold">Additional contact:</span> {farmer.additionalContactNumber}{additionalContactDetails(farmer)}</p>}
                 {farmer.pincode && <p><span className="font-semibold">PIN code:</span> {farmer.pincode}</p>}
                 {farmer.panNumber && <p><span className="font-semibold">PAN:</span> {farmer.panNumber}</p>}
               </div>
@@ -263,6 +278,16 @@ function ProformaInvoice() {
                             </tr>
                           ))}
                         </tbody>
+                        <tfoot className="border-t-2 border-green-800 bg-green-50 font-bold">
+                          <tr>
+                            <td className="border p-2">Total</td>
+                            <td className="border p-2 text-center">{getPlotTotals(plot.items).required}</td>
+                            <td className="border p-2 text-center">{getPlotTotals(plot.items).demo}</td>
+                            <td className="border p-2 text-center">{getPlotTotals(plot.items).billed}</td>
+                            <td className="border p-2"></td>
+                            <td className="border p-2 text-right">{money(getPlotTotals(plot.items).amount)}</td>
+                          </tr>
+                        </tfoot>
                       </table>
                     </div>
                   </div>
@@ -277,6 +302,8 @@ function ProformaInvoice() {
                       <th className="border p-2">Actual acres</th>
                       <th className="border p-2">Estimated yield</th>
                       <th className="border p-2">Plot-wise amount</th>
+                      <td>Cost / Acre</td>
+                      <td>Cost / Metric Ton</td>
                     </tr>
                   </thead>
                   <tbody>
@@ -286,10 +313,13 @@ function ProformaInvoice() {
                         <td className="border p-2 text-center">{plot.acres}</td>
                         <td className="border p-2 text-center">{plot.estimatedYield} {plot.yieldUnit}</td>
                         <td className="border p-2 text-right">{money((plot.items || []).reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0))}</td>
+                        <td>{money(invoice.perAcreCost)}</td>
+                    <td>{money(invoice.perMetricTonneCost)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+            
               </div>
             </section>
           )}
@@ -349,7 +379,6 @@ function ProformaInvoice() {
                 <dt className="font-semibold">Bank</dt><dd>{bankDetails.bankName}</dd>
                 <dt className="font-semibold">A/c</dt><dd>{bankDetails.accountNumber}</dd>
                 <dt className="font-semibold">IFSC</dt><dd>{bankDetails.ifsc}</dd>
-                <dt className="font-semibold">GSTN</dt><dd>{bankDetails.gstn}</dd>
                 <dt className="font-semibold">HSN code</dt><dd>{bankDetails.hsn}</dd>
               </dl>
             </section>
@@ -429,6 +458,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
         .ledger-title { border-left: 1px solid #cbd5ce; padding-left: 14px; text-align: right; }
         .ledger-title h2 { margin: 0; color: #174d35; font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; }
         .ledger-title p { margin: 5px 0 0; font-size: 12px; }
+        .ledger-title .ledger-invoice-number { color: #174d35; font-size: 14px; font-weight: 800; }
         .ledger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
         .ledger-box { border: 1px solid #cbd5ce; break-inside: avoid; }
         .ledger-box h3, .ledger-section-title { margin: 0; background: #edf4ef; border-bottom: 1px solid #cbd5ce; color: #174d35; font-size: 12px; padding: 7px 9px; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -479,6 +509,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
           <div className="ledger-title">
             <h2>Proforma</h2>
             <p>Combined Invoice</p>
+            <p className="ledger-invoice-number">Invoice No: {invoice.invoiceNumber}</p>
             <p>{invoiceDate(invoice.invoiceDate)}</p>
           </div>
         </header>
@@ -490,7 +521,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
               <p><strong>{farmer.name || "-"}</strong></p>
               <p>{[farmer.place, farmer.tahsil, farmer.district, farmer.state, farmer.pincode].filter(Boolean).join(", ") || "-"}</p>
               <p>Mobile: {farmer.number || "-"}</p>
-              {farmer.additionalContactNumber && <p>Additional: {farmer.additionalContactNumber}{farmer.additionalContactRelation ? ` (${farmer.additionalContactRelation})` : ""}</p>}
+              {farmer.additionalContactNumber && <p>Additional: {farmer.additionalContactNumber}{additionalContactDetails(farmer)}</p>}
               {farmer.aadhaarCardNumber && <p>Aadhaar: {farmer.aadhaarCardNumber}</p>}
               {farmer.panNumber && <p>PAN: {farmer.panNumber}</p>}
               {farmer.email && <p>Email: {farmer.email}</p>}
@@ -504,6 +535,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
                 <tr><td>Selected Plots</td><td>{plots.length}</td></tr>
                 <tr><td>Total / Actual Acres</td><td>{invoice.totalAcres ?? invoice.acres} / {invoice.acres} acre(s)</td></tr>
                 <tr><td>Estimated Yield</td><td>{invoice.estimatedYield || 0} MT</td></tr>
+                <tr><td>GSTN</td><td>{bankDetails.gstn}</td></tr>
                 <tr><td>HSN Code</td><td>{bankDetails.hsn}</td></tr>
               </tbody>
             </table>
@@ -530,6 +562,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
               <tbody>{plots.map((plot) => (
                 <tr key={plot.quotationId}><td>{plot.cropName}</td><td className="num">{plot.acres}</td><td className="num">{plot.estimatedYield} {plot.yieldUnit}</td><td className="num">{money((plot.items || []).reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0))}</td></tr>
               ))}</tbody>
+              <tfoot><tr><td colSpan="2"></td><td>Cost / Acre</td><td className="num">{money(invoice.perAcreCost)}</td></tr><tr><td colSpan="2"></td><td>Cost / Metric Ton</td><td className="num">{money(invoice.perMetricTonneCost)}</td></tr></tfoot>
             </table>
           </section>
         )}
@@ -543,7 +576,10 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
                   <thead><tr><th style={{ width: "34%", textAlign: "left" }}>{plot.cropName} - Product</th><th style={{ width: "14%" }}>Required</th><th style={{ width: "12%" }}>Demo</th><th style={{ width: "14%" }}>Billed Qty</th><th style={{ width: "10%" }}>Rate</th><th style={{ width: "16%" }}>Amount</th></tr></thead>
                   <tbody>{(plot.items || []).map((item, index) => (
                     <tr key={`${plot.quotationId}-${item.name}-${index}`}><td>{item.name}</td><td className="num">{item.quantity} {item.unit}</td><td className="num">{item.demoQuantity || 0} {item.unit}</td><td className="num">{item.billedQuantity ?? item.quantity} {item.unit}</td><td className="num">{Number(item.rate || 0).toLocaleString("en-IN")}</td><td className="num">{money(item.totalAmount)}</td></tr>
-                  ))}</tbody>
+                  ))}
+                  </tbody>
+                   <tfoot><tr className="font-bold"><td>Total</td><td className="num">{getPlotTotals(plot.items).required}</td><td className="num">{getPlotTotals(plot.items).demo}</td><td className="num">{getPlotTotals(plot.items).billed}</td><td></td><td className="num">{money(getPlotTotals(plot.items).amount)}</td></tr></tfoot>
+            
                 </table>
               </div>
             ))}
@@ -572,10 +608,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
               <tr><td>Bank</td><td>{bankDetails.bankName}</td></tr>
               <tr><td>Account No.</td><td>{bankDetails.accountNumber}</td></tr>
               <tr><td>IFSC</td><td>{bankDetails.ifsc}</td></tr>
-              <tr><td>GSTN</td><td>{bankDetails.gstn}</td></tr>
-              <tr><td>HSN</td><td>{bankDetails.hsn}</td></tr>
-              <tr><td>Cost / Acre</td><td>{money(invoice.perAcreCost)}</td></tr>
-              <tr><td>Cost / Metric Ton</td><td>{money(invoice.perMetricTonneCost)}</td></tr>
+              {/* <tr><td>HSN</td><td>{bankDetails.hsn}</td></tr> */}
             </tbody></table>
           </section>
         </div>

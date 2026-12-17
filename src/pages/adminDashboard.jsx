@@ -62,6 +62,7 @@ export default function AdminDashboard() {
   const visibleUsers = users.filter((u) => u._id !== currentAdmin?._id);
   const canShowEmptyUsersState = currentRole === "admin" || currentViewAccess !== "none";
   const canAccessQuotationCalendar = auth?.user?.role === "admin" || auth?.user?.canAccessQuotationCalendar;
+  const canViewProformaInvoices = auth?.user?.role === "admin" || auth?.user?.canViewProformaInvoices;
   // const canManageFarmers = currentRole === "admin" || auth?.user?.canManageFarmers;
 
   // Fetch all users
@@ -174,6 +175,8 @@ export default function AdminDashboard() {
     canAccessQuotationCalendar: false,
     canCreateQuotation: false,
     canActiveQuotation: false,
+    canDeleteQuotation: false,
+    canViewProformaInvoices: false,
   });
 
   const updateUserDetails = async () => {
@@ -232,6 +235,8 @@ export default function AdminDashboard() {
       canAccessQuotationCalendar: user.canAccessQuotationCalendar || false,
       canCreateQuotation: user.canCreateQuotation || false,
       canActiveQuotation: user.canActiveQuotation || false,
+      canDeleteQuotation: user.canDeleteQuotation || false,
+      canViewProformaInvoices: user.canViewProformaInvoices || false,
     });
     setEditUserModal(true);
   };
@@ -342,10 +347,10 @@ export default function AdminDashboard() {
               </div>
               </>
             )}
-            {isAdmin && (
+            {(isAdmin || canViewProformaInvoices) && (
               <div className="mb-5 w-full rounded-2xl border border-green-900/10 bg-white p-5 shadow-sm sm:max-w-md">
                 <h2 className="mb-2 text-xl font-bold text-green-700">Master Data</h2>
-                <p className="text-gray-700">Manage relation options used in Farmer ID Master.</p>
+                <p className="text-gray-700">{isAdmin ? "Manage relation options used in Farmer ID Master." : "View Proforma Invoices from the masters dashboard."}</p>
                 <button onClick={() => navigate("/masters")} className="mt-3 rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700">Open Masters</button>
               </div>
             )}
@@ -707,6 +712,22 @@ export default function AdminDashboard() {
                   <AccessSwitch checked={editForm.canActiveQuotation} label="Can activate or deactivate quotations" onChange={(checked) => setEditForm({ ...editForm, canActiveQuotation: checked })} />
                 </div>
                 <p className="text-xs text-gray-500">When enabled the user can toggle a quotation's active state (affects calendar visibility).</p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can delete quotations</span>
+                  <AccessSwitch checked={editForm.canDeleteQuotation} label="Can delete quotations" onChange={(checked) => setEditForm({ ...editForm, canDeleteQuotation: checked })} />
+                </div>
+                <p className="text-xs text-gray-500">Allows this subadmin to delete quotations from Quotation Master.</p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-sm font-medium">Can view Proforma Invoices</span>
+                  <AccessSwitch checked={editForm.canViewProformaInvoices} label="Can view Proforma Invoices" onChange={(checked) => setEditForm({ ...editForm, canViewProformaInvoices: checked })} />
+                </div>
+                <p className="text-xs text-gray-500">Allows viewing the Proforma Invoices card and invoice list.</p>
               </div>
 
               <input placeholder="Place" value={editForm.place} onChange={(e) => setEditForm({ ...editForm, place: e.target.value })} className="h-10 w-full self-start rounded-lg border border-slate-300 px-3 py-2 lg:col-start-1" />

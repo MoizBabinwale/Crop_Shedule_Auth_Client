@@ -14,6 +14,7 @@ const emptyFarmer = {
   state: "",
   aadhaarCardNumber: "",
   additionalContactNumber: "",
+  additionalContactName: "",
   additionalContactRelation: "",
   pincode: "",
   panNumber: "",
@@ -73,6 +74,7 @@ const FarmerMaster = () => {
       state: farmer.state || "",
       aadhaarCardNumber: farmer.aadhaarCardNumber || "",
       additionalContactNumber: farmer.additionalContactNumber || "",
+      additionalContactName: farmer.additionalContactName || "",
       additionalContactRelation: farmer.additionalContactRelation || "",
       pincode: farmer.pincode || "",
       panNumber: farmer.panNumber || "",
@@ -157,6 +159,7 @@ const FarmerMaster = () => {
                 <th className="px-4 py-3">PIN code</th>
                 <th className="px-4 py-3">Aadhaar</th>
                 <th className="px-4 py-3">Additional contact</th>
+                <th className="px-4 py-3">Relative name</th>
                 <th className="px-4 py-3">Relation</th>
                 <th className="px-4 py-3">PAN</th>
                 {/* <th className="px-4 py-3">Farmer ID</th> */}
@@ -181,6 +184,7 @@ const FarmerMaster = () => {
                   {/* <td className="px-4 py-3">{farmer.panNumber || "—"}</td> */}
                   <td className="break-all px-2 py-3 sm:px-3">{farmer.aadhaarCardNumber || "-"}</td>
                   <td className="break-all px-2 py-3 sm:px-3">{farmer.additionalContactNumber || "-"}</td>
+                  <td className="px-2 py-3 sm:px-3">{farmer.additionalContactName || "-"}</td>
                   <td className="px-2 py-3 sm:px-3">{farmer.additionalContactRelation || "-"}</td>
                   <td className="px-2 py-3 sm:px-3">{farmer.panNumber || "-"}</td>
                   {/* <td className="max-w-[180px] break-all px-4 py-3 font-mono text-xs text-slate-600">{farmer._id}</td> */}
@@ -253,8 +257,11 @@ const FarmerMaster = () => {
               <label className="text-sm font-semibold text-slate-700">Aadhaar card number (optional)
                 <input value={form.aadhaarCardNumber} onChange={(event) => setForm({ ...form, aadhaarCardNumber: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
-              <label className="text-sm font-semibold text-slate-700">Additional contact number (optional)
+              <label className="text-sm font-semibold text-slate-700">Additional contact number
                 <input type="tel" inputMode="numeric" value={form.additionalContactNumber} onChange={(event) => setForm({ ...form, additionalContactNumber: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">Name of relative
+                <input value={form.additionalContactName} onChange={(event) => setForm({ ...form, additionalContactName: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <label className="text-sm font-semibold text-slate-700">Relation with additional contact
                 <select value={form.additionalContactRelation} onChange={(event) => setForm({ ...form, additionalContactRelation: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-normal"><option value="">Select relation</option>{relations.map((relation) => <option key={relation._id} value={relation.name}>{relation.name}</option>)}</select>

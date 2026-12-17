@@ -350,3 +350,13 @@ input[type="number"] {
 .animate-scaleIn {
   animation: scaleIn 0.2s ease-out;
 }
+input[aria-label^="Demo material bottles"] {
+  border: 1px solid #94a3b8;
+  background-color: #fff;
+  outline: none;
+}
+
+input[aria-label^="Demo material bottles"]:focus {
+  border-color: #174d35;
+  box-shadow: 0 0 0 2px rgb(23 77 53 / 20%);
+}

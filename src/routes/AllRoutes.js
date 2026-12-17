@@ -117,7 +117,7 @@ const AllRoutes = () => {
         }
       />
       <Route path="/masters/relations" element={<ProtectedRoute roles={["admin"]}><RelationMaster /></ProtectedRoute>} />
-      <Route path="/masters" element={<ProtectedRoute roles={["admin"]}><MastersDashboard /></ProtectedRoute>} />
+      <Route path="/masters" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canViewProformaInvoices}><MastersDashboard /></ProtectedRoute>} />
       <Route
         path="/products"
         element={
@@ -171,8 +171,8 @@ const AllRoutes = () => {
       />
       <Route path="/quotationBill/view/:quotationId" element={<QuotationBill />} />
       <Route path="/proforma-invoice/create" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateQuotation}><CombinedProformaCreate /></ProtectedRoute>} />
-      <Route path="/proforma-invoices" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateQuotation}><CombinedProformaDashboard /></ProtectedRoute>} />
-      <Route path="/proforma-invoice/:invoiceId" element={<ProtectedRoute><ProformaInvoice /></ProtectedRoute>} />
+      <Route path="/proforma-invoices" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateQuotation || user.canViewProformaInvoices}><CombinedProformaDashboard /></ProtectedRoute>} />
+      <Route path="/proforma-invoice/:invoiceId" element={<ProtectedRoute permission={(user) => user.role === "user" || user.role === "admin" || user.canCreateQuotation || user.canViewProformaInvoices}><ProformaInvoice /></ProtectedRoute>} />
       <Route path="/gallery" element={<GalleryPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 

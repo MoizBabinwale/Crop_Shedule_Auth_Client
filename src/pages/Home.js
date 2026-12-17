@@ -16,7 +16,7 @@ const Home = () => {
     { title: "Crop Schedules", desc: "Plan week-wise crop care with organized schedules and product instructions.", icon: CalendarDays, to: "/croplists", visible: canViewCropSchedules },
     { title: "Farmer ID Master", desc: "Maintain farmer contact and location details with unique mobile records.", icon: UsersRound, to: "/farmers", visible: canManageFarmers },
     { title: "Quotations", desc: "Create, review, and manage quotations from a clean digital workflow.", icon: FileText, to: "/quotation/master", visible: true },
-    { title: "Combined Proforma Invoices", desc: "View and manage combined proforma invoices for all selected plots.", icon: ReceiptText, to: "/proforma-invoices", visible: auth.user?.role === "admin" || !!auth.user?.canCreateQuotation },
+    { title: "Combined Proforma Invoices", desc: "View and manage combined proforma invoices for all selected plots.", icon: ReceiptText, to: "/proforma-invoices", visible: auth.user?.role === "admin" || !!auth.user?.canCreateQuotation || !!auth.user?.canViewProformaInvoices },
     { title: "Products", desc: "Maintain product details, pricing, and usage guidance in one place.", icon: PackageSearch, to: "/products", visible: auth.user?.role !== "user" },
     { title: "About Parnanetra", desc: "Learn about the research-led work behind the agro system.", icon: Leaf, to: "/about", visible: true },
     { title: "Gallery", desc: "View field visits, awareness programs, and farming outcomes.", icon: Images, to: "/gallery", visible: true },
