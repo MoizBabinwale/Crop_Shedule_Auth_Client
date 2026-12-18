@@ -233,6 +233,7 @@ const Form1 = () => {
         const selected = Object.entries(week.products).map(([id, data]) => {
           const product = products.find((p) => p._id === id);
           return {
+            productId: product?._id,
             name: product?.name || "Unknown",
             quantity: `${data.ml || 0} ml/grm & ${data.l || 0} ltr/kg`,
             perLitreMix: data?.perLitreMix || 0,

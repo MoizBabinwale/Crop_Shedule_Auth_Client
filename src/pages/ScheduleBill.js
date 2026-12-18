@@ -108,6 +108,7 @@ const ScheduleBill = () => {
       cropName,
       billDate: new Date(),
       items: Object.entries(productList).map(([_, p]) => ({
+        productId: p.productId,
         name: p.name,
         times: Number(p.times),
         totalMl: Number(p.totalMl),
