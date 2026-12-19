@@ -10,11 +10,11 @@ const Home = () => {
   const { auth } = useAuth();
 
   const canViewCropSchedules = auth.user?.role === "admin" || auth.user?.canCreateCrop || auth.user?.canSeeSchedule || auth.user?.canEditSchedule || auth.user?.canRemoveSchedule;
-  const canManageFarmers = auth.user?.role === "admin" || auth.user?.canManageFarmers;
+  const canAccessFarmerMaster = auth.user?.role === "admin" || auth.user?.canCreateFarmerId || auth.user?.canDeleteFarmerId;
 
   const services = [
     { title: "Crop Schedules", desc: "Plan week-wise crop care with organized schedules and product instructions.", icon: CalendarDays, to: "/croplists", visible: canViewCropSchedules },
-    { title: "Farmer ID Master", desc: "Maintain farmer contact and location details with unique mobile records.", icon: UsersRound, to: "/farmers", visible: canManageFarmers },
+    { title: "Farmer ID Master", desc: "Maintain farmer contact and location details with unique mobile records.", icon: UsersRound, to: "/farmers", visible: canAccessFarmerMaster },
     { title: "Quotations", desc: "Create, review, and manage quotations from a clean digital workflow.", icon: FileText, to: "/quotation/master", visible: true },
     { title: "Combined Proforma Invoices", desc: "View and manage combined proforma invoices for all selected plots.", icon: ReceiptText, to: "/proforma-invoices", visible: auth.user?.role === "admin" || !!auth.user?.canCreateQuotation || !!auth.user?.canViewProformaInvoices },
     { title: "Products", desc: "Maintain product details, pricing, and usage guidance in one place.", icon: PackageSearch, to: "/products", visible: auth.user?.role !== "user" },

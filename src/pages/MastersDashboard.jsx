@@ -14,9 +14,13 @@ const masters = [
 const MastersDashboard = () => {
   const { auth } = useAuth();
   const isAdmin = auth.user?.role === "admin";
-  const visibleMasters = isAdmin
-    ? masters
-    : masters.filter((master) => master.title === "Proforma Invoice Master");
+  const canAccessFarmerMaster = isAdmin || auth.user?.canCreateFarmerId || auth.user?.canDeleteFarmerId;
+  const canViewProforma = isAdmin || auth.user?.canCreateQuotation || auth.user?.canViewProformaInvoices;
+  const visibleMasters = masters.filter((master) => {
+    if (master.title === "Farmer ID Master") return canAccessFarmerMaster;
+    if (master.title === "Proforma Invoice Master") return canViewProforma;
+    return isAdmin;
+  });
 
   return (
   <main className="min-h-[calc(100vh-80px)] bg-[#f7fbf8] px-4 py-10 sm:px-6 lg:px-8">
@@ -24,7 +28,7 @@ const MastersDashboard = () => {
       <div className="mb-8">
         <p className="text-sm font-black uppercase tracking-wide text-green-700">Administration</p>
         <h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Masters Dashboard</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{isAdmin ? "Open and manage all master records from one place." : "Open the Proforma Invoices master you have permission to view."}</p>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{isAdmin ? "Open and manage all master records from one place." : "Open the master records available to your account."}</p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {visibleMasters.map(({ title, description, to, icon: Icon }) => (

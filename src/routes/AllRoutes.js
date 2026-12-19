@@ -111,13 +111,13 @@ const AllRoutes = () => {
       <Route
         path="/farmers"
         element={
-          <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canManageFarmers}>
+          <ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateFarmerId || user.canDeleteFarmerId}>
             <FarmerMaster />
           </ProtectedRoute>
         }
       />
       <Route path="/masters/relations" element={<ProtectedRoute roles={["admin"]}><RelationMaster /></ProtectedRoute>} />
-      <Route path="/masters" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canViewProformaInvoices}><MastersDashboard /></ProtectedRoute>} />
+      <Route path="/masters" element={<ProtectedRoute roles={["admin", "subadmin"]} permission={(user) => user.role === "admin" || user.canCreateFarmerId || user.canDeleteFarmerId || user.canViewProformaInvoices}><MastersDashboard /></ProtectedRoute>} />
       <Route
         path="/products"
         element={

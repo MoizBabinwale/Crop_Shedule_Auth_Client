@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Info, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { addFarmer, deleteFarmer, getFarmers, getRelations, updateFarmer } from "../api/api";
 import Loading from "../components/Loading";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { useAuth } from "../context/AuthContext";
 
 const emptyFarmer = {
   name: "",
@@ -21,6 +23,11 @@ const emptyFarmer = {
 };
 
 const FarmerMaster = () => {
+  const { auth } = useAuth();
+  const isAdmin = auth.user?.role === "admin";
+  const canCreateFarmerId = isAdmin || auth.user?.canCreateFarmerId;
+  const canDeleteFarmerId = isAdmin || auth.user?.canDeleteFarmerId;
+  const showActionsColumn = isAdmin || canDeleteFarmerId;
   const [farmers, setFarmers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -32,6 +39,8 @@ const FarmerMaster = () => {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyFarmer);
   const [relations, setRelations] = useState([]);
+  const [farmerToDelete, setFarmerToDelete] = useState(null);
+  const [farmerDetails, setFarmerDetails] = useState(null);
 
   const loadFarmers = useCallback(async () => {
     try {
@@ -102,12 +111,21 @@ const FarmerMaster = () => {
     }
   };
 
-  const handleDelete = async (farmer) => {
-    if (!window.confirm(`Delete farmer record for ${farmer.name}?`)) return;
+  const handleDelete = (farmer) => {
+    setFarmerToDelete(farmer);
+  };
+
+  const openFarmerDetails = (farmer) => {
+    setFarmerDetails(farmer);
+  };
+
+  const confirmDelete = async () => {
+    if (!farmerToDelete) return;
     try {
-      await deleteFarmer(farmer._id);
-      setFarmers((current) => current.filter((entry) => entry._id !== farmer._id));
+      await deleteFarmer(farmerToDelete._id);
+      setFarmers((current) => current.filter((entry) => entry._id !== farmerToDelete._id));
       toast.success("Farmer removed from master");
+      setFarmerToDelete(null);
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not delete farmer");
     }
@@ -120,9 +138,11 @@ const FarmerMaster = () => {
           <p className="text-sm font-bold text-green-700">शेतकरी नोंदी / FARMER RECORDS</p>
           <h1 className="mt-1 text-3xl font-black text-slate-950">Farmer ID Master</h1>
         </div>
-        <button onClick={openNewFarmer} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 font-semibold text-white hover:bg-green-800">
-          <Plus size={18} /> Add Farmer
-        </button>
+        {canCreateFarmerId && (
+          <button onClick={openNewFarmer} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 font-semibold text-white hover:bg-green-800">
+            <Plus size={18} /> Add Farmer
+          </button>
+        )}
       </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -146,7 +166,8 @@ const FarmerMaster = () => {
         <Loading />
       ) : (
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <table className="w-full table-fixed break-words border-collapse text-left text-xs sm:text-sm">
+          <style>{`.farmer-master-table > thead > tr > *:nth-child(n+6):nth-child(-n+13), .farmer-master-table > tbody > tr > *:nth-child(n+6):nth-child(-n+13) { display: none; }`}</style>
+          <table className="farmer-master-table w-full table-fixed break-words border-collapse text-left text-xs sm:text-sm">
             <thead className="break-words bg-slate-50 text-[10px] uppercase text-slate-600 sm:text-xs">
               <tr>
                 <th className="px-4 py-3">शेतकरी नाव</th>
@@ -164,7 +185,8 @@ const FarmerMaster = () => {
                 <th className="px-4 py-3">PAN</th>
                 {/* <th className="px-4 py-3">Farmer ID</th> */}
                 <th className="px-4 py-3">Created By</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">Details</th>
+                {showActionsColumn && <th className="px-4 py-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -190,20 +212,31 @@ const FarmerMaster = () => {
                   {/* <td className="max-w-[180px] break-all px-4 py-3 font-mono text-xs text-slate-600">{farmer._id}</td> */}
                   <td className="max-w-[180px] break-all px-4 py-3 text-xs text-slate-600">{farmer.createdByName || farmer.createdBy?.name || "—"}</td>
                   <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <button onClick={() => openEditFarmer(farmer)} title="Edit farmer" aria-label={`Edit ${farmer.name}`} className="rounded-md p-2 text-slate-600 hover:bg-green-100 hover:text-green-800">
-                        <Pencil size={16} />
-                      </button>
-                      <button onClick={() => handleDelete(farmer)} title="Delete farmer" aria-label={`Delete ${farmer.name}`} className="rounded-md p-2 text-red-600 hover:bg-red-50">
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                    <button onClick={() => openFarmerDetails(farmer)} title="View farmer details" className="inline-flex items-center gap-1.5 rounded-md border border-green-200 px-3 py-2 text-xs font-bold text-green-800 hover:bg-green-50">
+                      <Info size={15} /> Details
+                    </button>
                   </td>
+                  {showActionsColumn && (
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-2">
+                        {isAdmin && (
+                          <button onClick={() => openEditFarmer(farmer)} title="Edit farmer" aria-label={`Edit ${farmer.name}`} className="rounded-md p-2 text-slate-600 hover:bg-green-100 hover:text-green-800">
+                            <Pencil size={16} />
+                          </button>
+                        )}
+                        {canDeleteFarmerId && (
+                          <button onClick={() => handleDelete(farmer)} title="Delete farmer" aria-label={`Delete ${farmer.name}`} className="rounded-md p-2 text-red-600 hover:bg-red-50">
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {farmers.length === 0 && (
                 <tr>
-                  <td colSpan="14" className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan={showActionsColumn ? 8 : 7} className="px-4 py-12 text-center text-slate-500">
                     {search ? "No matching farmers" : "No farmer records yet"}
                   </td>
                 </tr>
@@ -255,10 +288,10 @@ const FarmerMaster = () => {
                 <input value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <label className="text-sm font-semibold text-slate-700">Aadhaar card number (optional)
-                <input value={form.aadhaarCardNumber} onChange={(event) => setForm({ ...form, aadhaarCardNumber: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+                <input type="text" inputMode="numeric" pattern="[0-9]{12}" maxLength={12} title="Aadhaar number must contain exactly 12 digits" value={form.aadhaarCardNumber} onChange={(event) => setForm({ ...form, aadhaarCardNumber: event.target.value.replace(/\D/g, "").slice(0, 12) })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <label className="text-sm font-semibold text-slate-700">Additional contact number
-                <input type="tel" inputMode="numeric" value={form.additionalContactNumber} onChange={(event) => setForm({ ...form, additionalContactNumber: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
+                <input type="text" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} title="Additional contact number must contain exactly 10 digits" value={form.additionalContactNumber} onChange={(event) => setForm({ ...form, additionalContactNumber: event.target.value.replace(/\D/g, "").slice(0, 10) })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
               </label>
               <label className="text-sm font-semibold text-slate-700">Name of relative
                 <input value={form.additionalContactName} onChange={(event) => setForm({ ...form, additionalContactName: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal" />
@@ -280,6 +313,47 @@ const FarmerMaster = () => {
           </section>
         </div>
       )}
+
+      {farmerDetails && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event) => event.target === event.currentTarget && setFarmerDetails(null)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="farmer-details-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl sm:p-7">
+            <div className="mb-5 flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wide text-green-700">Farmer record</p>
+                <h2 id="farmer-details-title" className="mt-1 text-xl font-bold text-slate-900">{farmerDetails.name}</h2>
+              </div>
+              <button onClick={() => setFarmerDetails(null)} aria-label="Close farmer details" className="rounded-md p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ["District", farmerDetails.district],
+                ["State", farmerDetails.state],
+                ["PIN code", farmerDetails.pincode],
+                ["Aadhaar", farmerDetails.aadhaarCardNumber],
+                ["Additional contact", farmerDetails.additionalContactNumber],
+                ["Relative name", farmerDetails.additionalContactName],
+                ["Relation", farmerDetails.additionalContactRelation],
+                ["PAN", farmerDetails.panNumber],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg bg-slate-50 px-3 py-3">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</p>
+                  <p className="mt-1 break-words text-sm font-semibold text-slate-900">{value || "—"}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(farmerToDelete)}
+        title="Delete Farmer Record"
+        message={farmerToDelete ? `Do you want to delete farmer record for ${farmerToDelete.name}?` : ""}
+        confirmText="Delete"
+        cancelText="Cancel"
+        onConfirm={confirmDelete}
+        onCancel={() => setFarmerToDelete(null)}
+      />
     </main>
   );
 };
