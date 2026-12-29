@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getProformaInvoiceById } from "../api/api";
 import logo from "../assets/logo.jpg";
+import qrCodeImage from "../assets/qr code.png";
 import Loading from "../components/Loading";
 
 const company = {
@@ -476,8 +477,15 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
         .ledger-table td { border: 1px solid #d8ded9; padding: 7px 6px; vertical-align: middle; line-height: 1.45; overflow-wrap: anywhere; word-break: normal; }
         .ledger-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .ledger-table .center { text-align: center; }
-        .ledger-summary-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-top: 12px; align-items: start; }
+        .ledger-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; align-items: start; }
+        .ledger-summary-grid .ledger-summary { grid-column: 1 / -1; }
         .ledger-bank td { font-size: 12px; }
+        .ledger-qr-card { --qr-card-min-height: 270px; --qr-image-width: 260px; --qr-image-height: 231px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: var(--qr-card-min-height); box-sizing: border-box; margin-top: 0; padding: 16px; border: 1px solid #cbd5ce; background: #fbfdfb; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+        .ledger-qr-copy { width: 100%; text-align: center; }
+        .ledger-qr-copy h3 { margin: 0; color: #174d35; font-size: 13px; text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+        .ledger-qr-copy p { margin: 4px 0 0; color: #647067; font-size: 11px; }
+        .ledger-qr-frame { width: min(100%, var(--qr-image-width)); height: var(--qr-image-height); flex: 0 0 auto; overflow: hidden; border: 1px solid #d8ded9; background: #fff; }
+        .ledger-qr-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
         .ledger-total { background: #edf4ef; color: #174d35; font-weight: 800; }
         .ledger-due { background: #dde9e1; color: #174d35; font-weight: 800; }
         .ledger-footer { margin-top: 14px; border-top: 1px solid #174d35; padding-top: 7px; display: flex; justify-content: space-between; font-size: 10px; color: #647067; }
@@ -492,7 +500,13 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
           .ledger-table { font-size: 12px; }
           .ledger-table thead { display: table-header-group; }
           .ledger-table tr, .ledger-box, .ledger-summary-grid { break-inside: avoid; page-break-inside: avoid; }
+          .ledger-qr-card { break-inside: avoid; page-break-inside: avoid; }
           .ledger-section { break-inside: auto; }
+        }
+        @media screen and (max-width: 520px) {
+          .ledger-summary-grid { grid-template-columns: 1fr; }
+          .ledger-summary-grid .ledger-summary { grid-column: auto; }
+          .ledger-qr-card { --qr-image-width: 260px; }
         }
       `}</style>
 
@@ -587,7 +601,7 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
         )}
 
         <div className="ledger-summary-grid">
-          <section className="ledger-box">
+          <section className="ledger-box ledger-summary">
             <h3>Invoice Summary / GST / Payment</h3>
             <table className="ledger-meta">
               <tbody>
@@ -610,6 +624,14 @@ function CombinedCorporateInvoice({ invoice, farmer, totals }) {
               <tr><td>IFSC</td><td>{bankDetails.ifsc}</td></tr>
               {/* <tr><td>HSN</td><td>{bankDetails.hsn}</td></tr> */}
             </tbody></table>
+          </section>
+          <section className="ledger-qr-card" aria-label="QR code payment details">
+            <div className="ledger-qr-copy">
+              <h3>Scan to Pay</h3>
+            </div>
+            <div className="ledger-qr-frame">
+              <img src={qrCodeImage} alt="Scan here to pay QR code" />
+            </div>
           </section>
         </div>
 
